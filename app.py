@@ -3513,7 +3513,7 @@ ESCLUSI_FAB = {"nuovo_tavolo", "accedi", "registrati", "esci", "static"}
 ENDPOINT_FAB = {
     "home", "mappa", "locali", "dettaglio_tavolo", "miei_tavoli", "preferiti", "amici",
     "elenco_messaggi", "profilo_utente", "pagina_premium", "impostazioni", "wallet",
-    "invita_utenti", "notifiche", "match_pagina",
+    "invita_utenti", "notifiche", "match_pagina", "benvenuto",
 }
 
 

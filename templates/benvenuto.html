@@ -14,8 +14,13 @@
     <header>
         <h1>Symposium</h1>
         <p class="sottotitolo">Iscriviti a Symposium e crea il tuo banchetto</p>
+        {% if utente_nome %}
+        <a class="btn-nuovo" href="{{ url_for('home') }}">Vai ai banchetti</a>
+        <a class="btn-nuovo" href="{{ url_for('nuovo_tavolo') }}">+ Crea il tuo banchetto</a>
+        {% else %}
         <a class="btn-nuovo" href="{{ url_for('registrati') }}">Registrati</a>
         <a class="btn-nuovo" href="{{ url_for('accedi') }}">Accedi</a>
+        {% endif %}
     </header>
     <main>
         {% with messaggi = get_flashed_messages() %}{% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
@@ -40,8 +45,12 @@
         <p class="nota">Per ora Symposium è gratuito e tutti hanno il Premium. Le foto del profilo sono personali e l'email viene verificata alla registrazione.</p>
 
         <p>
+            {% if utente_nome %}
+            <a class="btn-nuovo" href="{{ url_for('home') }}">Vai ai banchetti</a>
+            {% else %}
             <a class="btn-nuovo" href="{{ url_for('registrati') }}">Registrati e prendi posto</a>
             <a class="link-dettaglio" href="{{ url_for('home', vedi=1) }}">Guarda i banchetti</a>
+            {% endif %}
         </p>
         
     <p class="nota link-legali"><a class="link-dettaglio" href="/privacy">Privacy</a> · <a class="link-dettaglio" href="/termini">Termini</a> · <a class="link-dettaglio" href="/faq">FAQ</a></p>
