@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wallet ALX - Symposium</title>
+    <title>Portafoglio ALX - Symposium</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#0d2a78">
@@ -15,10 +15,10 @@
     </header>
     <main>
         {% with messaggi = get_flashed_messages() %}{% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
-        <h3 class="titolo-sezione">💰 Wallet ALX</h3>
+        <h3 class="titolo-sezione">💰 Portafoglio ALX</h3>
         {% if not aperto %}
-        <p class="nota">Il Wallet ALX è il portafoglio di Symposium: serve per pagare il Premium, i banchetti degli dei e gli inviti in più. Funziona da solo, non ti serve nessun altro account.</p>
-        <form method="POST" action="{{ url_for('wallet_apri') }}"><button type="submit" class="btn-nuovo">Apri Wallet ALX</button></form>
+        <p class="nota">Il Portafoglio ALX è il portafoglio di Symposium: serve per pagare il Premium, i banchetti degli dei e gli inviti in più. Funziona da solo, non ti serve nessun altro account.</p>
+        <form method="POST" action="{{ url_for('wallet_apri') }}"><button type="submit" class="btn-nuovo">Apri Portafoglio ALX</button></form>
         {% else %}
         <div class="card-tavolo"><div class="corpo-card">
             <p class="nota">Il tuo saldo</p>

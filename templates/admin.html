@@ -79,7 +79,7 @@
 
         <div class="card-tavolo"><div class="corpo-card">
             <h2>💰 Assegna ALX</h2>
-            <p class="nota">Accredita ALX nel Wallet ALX di un utente, per email.</p>
+            <p class="nota">Accredita ALX nel Portafoglio ALX di un utente, per email.</p>
             <form method="POST" action="{{ url_for('admin_alx') }}">
                 <input type="email" name="email" placeholder="Email dell'utente" required>
                 <input type="number" name="importo" min="1" max="100000" placeholder="ALX da accreditare" required>
@@ -196,12 +196,12 @@
             <div class="stat-card"><strong>{{ extra.alx_premium }}</strong><span>per il Premium</span></div>
             <div class="stat-card"><strong>{{ extra.alx_dei }}</strong><span>per i banchetti degli dei</span></div>
             <div class="stat-card"><strong>{{ extra.alx_paganti }}</strong><span>utenti paganti</span></div>
-            <div class="stat-card"><strong>{{ extra.alx_circolazione }}</strong><span>ALX in circolazione nei Wallet ALX</span></div>
+            <div class="stat-card"><strong>{{ extra.alx_circolazione }}</strong><span>ALX in circolazione nei Portafoglio ALX</span></div>
             <div class="stat-card"><strong>{{ extra.alx_assegnati }}</strong><span>ALX assegnati dal pannello</span></div>
             <div class="stat-card"><strong>{{ extra.alx_rimborsati }}</strong><span>ALX rimborsati</span></div>
             <div class="stat-card"><strong>{{ extra.rimborsi_coda }}</strong><span>rimborsi in coda</span></div>
-            <div class="stat-card"><strong>{{ extra.wallet_aperti }}</strong><span>Wallet ALX aperti</span></div>
-            <div class="stat-card"><strong>{{ extra.wallet_con_saldo }}</strong><span>Wallet ALX con saldo</span></div>
+            <div class="stat-card"><strong>{{ extra.wallet_aperti }}</strong><span>Portafoglio ALX aperti</span></div>
+            <div class="stat-card"><strong>{{ extra.wallet_con_saldo }}</strong><span>Portafoglio ALX con saldo</span></div>
             <div class="stat-card"><strong>{{ extra.premium_attivi }}</strong><span>Premium attivi ora</span></div>
         </div>
         <p class="nota">Conteggio dal momento dell'attivazione. Gli ALX acquistati e in circolazione sono nel pannello di Alexandria.</p>

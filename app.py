@@ -2627,6 +2627,8 @@ def wallet():
         st3, pk = api_alexandria("GET", "/premium/pacchetti")
         if st3 == 200 and pk and pk.get("attivo"):
             pacchetti = pk.get("pacchetti", {})
+    if saldo is not None or illimitato:
+        session["alx_visto"] = {"saldo": int(saldo or 0), "ill": bool(illimitato)}
     _cr = get_db()
     _rr = esegui(_cr, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (session["utente_id"],)).fetchone()
     _cr.close()
@@ -2682,6 +2684,7 @@ def wallet_scollega():
     conn.commit()
     conn.close()
     session.pop("codice_alexandria", None)
+    session.pop("alx_visto", None)
     flash("Account Alexandria scollegato.")
     return redirect(url_for("wallet"))
 
@@ -2786,9 +2789,9 @@ def spendi_alx(conn, uid, importo, tipo="altro"):
     if not u["id_alexandria"]:
         r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
         if not r:
-            return False, "Apri il tuo Wallet ALX dal menu per pagare in ALX."
+            return False, "Apri il tuo Portafoglio ALX dal menu per pagare in ALX."
         if int(r["saldo"] or 0) < int(importo):
-            return False, "Saldo ALX insufficiente nel tuo Wallet ALX."
+            return False, "Saldo ALX insufficiente nel tuo Portafoglio ALX."
         esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (int(importo), uid))
         esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
                (uid, tipo, int(importo), adesso_it().isoformat()))
@@ -2802,7 +2805,7 @@ def spendi_alx(conn, uid, importo, tipo="altro"):
                (uid, tipo, int(importo), adesso_it().isoformat()))
         return True, ""
     if st == 400:
-        return False, "Saldo ALX insufficiente: puoi acquistarne dal Wallet ALX."
+        return False, "Saldo ALX insufficiente: puoi acquistarne dal Portafoglio ALX."
     if st == 403:
         return False, "Il tuo account Alexandria è sospeso: non puoi spendere ALX."
     return False, "Non riesco a contattare Alexandria: riprova tra qualche secondo."
@@ -3515,6 +3518,47 @@ ENDPOINT_FAB = {
 
 
 @app.after_request
+def pulsante_portafoglio(risposta):
+    try:
+        if (
+            "utente_id" not in session
+            or risposta.status_code != 200
+            or risposta.mimetype != "text/html"
+            or request.endpoint not in ENDPOINT_FAB
+            or request.endpoint == "wallet"
+        ):
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if "</body>" not in testo or "fab-portafoglio" in testo:
+            return risposta
+        uid = session["utente_id"]
+        conn = get_db()
+        u = utente_per_id(conn, uid)
+        admin = e_admin(conn, uid)
+        r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
+        conn.close()
+        cifra = None
+        if admin:
+            cifra = "∞"
+        else:
+            locale = int(r["saldo"] or 0) if r else 0
+            visto = session.get("alx_visto") if (u and u["id_alexandria"]) else None
+            if visto and visto.get("ill"):
+                cifra = "∞"
+            elif visto:
+                cifra = str(locale + int(visto.get("saldo") or 0))
+            elif r or not (u and u["id_alexandria"]):
+                cifra = str(locale)
+        etichetta = "💰 Portafoglio ALX" + (" · " + cifra if cifra is not None else "")
+        html = ('<a id="fab-portafoglio" href="' + url_for("wallet")
+                + '" aria-label="Portafoglio ALX" title="Portafoglio ALX">' + etichetta + '</a>')
+        risposta.set_data(testo.replace("</body>", html + "</body>", 1))
+    except Exception:
+        pass
+    return risposta
+
+
+@app.after_request
 def pulsante_crea(risposta):
     try:
         if (
@@ -3661,7 +3705,7 @@ HTML_BACCO = """<style>
             .then(function (r) { return r.json(); })
             .then(function (d) {
                 if (d.ok) {
-                    es.textContent = "🎉 +" + d.importo + " ALX nel tuo Wallet ALX. Domani ne ricevi " + d.prossimo + "!";
+                    es.textContent = "🎉 +" + d.importo + " ALX nel tuo Portafoglio ALX. Domani ne ricevi " + d.prossimo + "!";
                     ok.style.display = "none";
                     dopo.textContent = "Chiudi";
                 } else {
@@ -4793,7 +4837,7 @@ def wallet_apri():
         except IntegrityError:
             conn.rollback()
     conn.close()
-    flash("Il tuo Wallet ALX è aperto.")
+    flash("Il tuo Portafoglio ALX è aperto.")
     return redirect(url_for("wallet"))
 
 
@@ -4818,7 +4862,7 @@ def admin_alx():
                (u["id"], importo, adesso_it().isoformat()))
     esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, 'ricarica', ?, ?)",
            (u["id"], importo, adesso_it().isoformat()))
-    notifica(conn, u["id"], "wallet", "Wallet ALX", "Hai ricevuto %d ALX nel tuo Wallet ALX." % importo, url_for("wallet"))
+    notifica(conn, u["id"], "wallet", "Portafoglio ALX", "Hai ricevuto %d ALX nel tuo Portafoglio ALX." % importo, url_for("wallet"))
     conn.commit()
     conn.close()
     flash("Accreditati %d ALX a %s." % (importo, u["nome"]))
@@ -5000,7 +5044,7 @@ def _rimborsa_alx(conn, uid, importo, motivo, salva_pendente=True):
                (uid, importo, adesso_it().isoformat()))
     esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, 'rimborso', ?, ?)",
            (uid, -importo, adesso_it().isoformat()))
-    notifica(conn, uid, "wallet", "Wallet ALX", "Ti sono stati restituiti %d ALX: %s." % (importo, motivo), url_for("wallet"))
+    notifica(conn, uid, "wallet", "Portafoglio ALX", "Ti sono stati restituiti %d ALX: %s." % (importo, motivo), url_for("wallet"))
     return True
 
 
@@ -6007,7 +6051,7 @@ def registrati():
             flash("La password deve avere almeno 6 caratteri.")
             return render_template("registrati.html")
         if request.form.get("accetto") != "1":
-            flash("Per registrarti devi accettare Privacy, Termini e regole del Wallet ALX.")
+            flash("Per registrarti devi accettare Privacy, Termini e regole del Portafoglio ALX.")
             return render_template("registrati.html")
 
         eta = eta_da(data_nascita)
