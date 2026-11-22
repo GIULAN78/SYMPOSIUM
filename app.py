@@ -908,7 +908,7 @@ def stato_relazione(altro_id):
     return {"e_amico": a is not None, "e_bloccato": b is not None}
 
 
-MOTIVI_SEGNALAZIONE = ("Comportamento inappropriato", "Profilo falso", "Spam", "Altro")
+MOTIVI_SEGNALAZIONE = ("Comportamento inappropriato", "Sicurezza dei minori", "Profilo falso", "Spam", "Altro")
 
 
 def info_badge(utente_id):
@@ -1734,6 +1734,11 @@ def eliminazione_dati():
 @app.route("/faq")
 def faq():
     return pagina_info("faq")
+
+
+@app.route("/sicurezza-minori")
+def sicurezza_minori():
+    return pagina_info("minori")
 
 
 def promuovi_coda(conn, tavolo_id):
@@ -5483,7 +5488,7 @@ for _c, _t, _x in ((403, "Accesso negato", "Non hai i permessi per aprire questa
     app.register_error_handler(_c, _gestore_errore(_c, _t, _x))
 
 
-PAGINE_PUBBLICHE = ("/benvenuto", "/hai-un-locale", "/privacy", "/termini", "/faq")
+PAGINE_PUBBLICHE = ("/benvenuto", "/hai-un-locale", "/privacy", "/termini", "/faq", "/sicurezza-minori")
 
 
 @app.route("/robots.txt")

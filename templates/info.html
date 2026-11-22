@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if pagina == 'privacy' %}Privacy{% elif pagina == 'termini' %}Termini{% elif pagina == 'eliminazione' %}Eliminazione dei dati{% else %}FAQ{% endif %} - Symposium</title>
+    <title>{% if pagina == 'privacy' %}Privacy{% elif pagina == 'termini' %}Termini{% elif pagina == 'eliminazione' %}Eliminazione dei dati{% elif pagina == 'minori' %}Sicurezza dei minori{% else %}FAQ{% endif %} - Symposium</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#0d2a78">
@@ -81,6 +81,29 @@
                 <p>Se non riesci ad accedere, scrivi a {% if contatto %}<strong>{{ contatto }}</strong>{% else %}il gestore di Symposium{% endif %} dall'indirizzo email dell'account, con oggetto «Eliminazione dati»: i dati vengono eliminati entro 30 giorni.</p>
                 <h3>Accesso con Facebook</h3>
                 <p>Rimuovere Symposium dalle app collegate al tuo profilo Facebook (Impostazioni &gt; App e siti web) revoca l'accesso, ma non elimina i dati già presenti su Symposium: per quelli segui una delle due procedure qui sopra.</p>
+            {% elif pagina == 'minori' %}
+                <h2>Standard di sicurezza dei minori</h2>
+                <p class="nota">Ultimo aggiornamento: novembre 2026.</p>
+
+                <h3>Solo persone maggiorenni</h3>
+                <p>Symposium è riservato a persone che hanno compiuto 18 anni. Alla registrazione è richiesta la data di nascita e chi non è maggiorenne non può creare un account. Gli incontri avvengono tra adulti, in locali pubblici.</p>
+
+                <h3>Tolleranza zero</h3>
+                <p>Symposium vieta qualsiasi contenuto o comportamento che riguardi abuso o sfruttamento sessuale di minori (CSAE), compreso il materiale pedopornografico (CSAM), l'adescamento e qualsiasi richiesta o scambio di contenuti sessuali che coinvolgano minorenni. Chi li pratica viene rimosso dal servizio in modo definitivo.</p>
+
+                <h3>Come segnalare</h3>
+                <p>Dal profilo di qualsiasi utente si può premere <strong>Segnala questo profilo</strong> e scegliere il motivo <strong>Sicurezza dei minori</strong>. Si può segnalare anche scrivendo a {{ contatto or 'info@symposiumapp.app' }}. Le segnalazioni sono lette dal responsabile del servizio.</p>
+
+                <h3>Cosa facciamo quando riceviamo una segnalazione</h3>
+                <ul>
+                    <li>L'account segnalato viene sospeso o rimosso senza attendere altro, e i contenuti vengono eliminati.</li>
+                    <li>Le segnalazioni che riguardano minorenni hanno la precedenza su tutte le altre.</li>
+                    <li>Quando previsto dalla legge, il caso viene inviato alle autorità competenti, in Italia la Polizia Postale e le altre autorità nazionali.</li>
+                </ul>
+
+                <h3>Contatto</h3>
+                <p>Il punto di contatto per la sicurezza dei minori è {{ contatto or 'info@symposiumapp.app' }}.</p>
+
             {% elif pagina == 'termini' %}
                 <h2>Termini di utilizzo</h2>
                 <p class="nota">Bozza in revisione. Ultimo aggiornamento: novembre 2026.</p>
