@@ -160,7 +160,8 @@
             .then(function (locali) {
                 if (!locali.length) { return; }
                 locali.forEach(function (x) {
-                    var m = L.circleMarker([x.lat, x.lng], { radius: 7, color: "#c8971f", weight: 2, fillColor: "#fffdf6", fillOpacity: 0.95 }).addTo(mappa);
+                    var m = L.marker([x.lat, x.lng], { icon: L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -15],
+                        html: '<img src="/static/icons/icon-192.png" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid #c8971f;background:#0d2a78;box-shadow:0 1px 4px rgba(0,0,0,.4);display:block">' }) }).addTo(mappa);
                     m.bindPopup("<strong>" + esc(x.nome) + "</strong><br>" + esc(x.tipo) + (x.indirizzo ? "<br>📍 " + esc(x.indirizzo) : "") +
                         '<br><a href="/tavolo/nuovo?locale=' + encodeURIComponent(x.nome) + "&citta=" + encodeURIComponent(cittaCercata) +
                         "&lat=" + x.lat + "&lng=" + x.lng + '">+ Crea un banchetto qui</a>');
