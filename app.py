@@ -1463,6 +1463,15 @@ def cerca_locali(nome, citta, tipo):
     return risultati, None
 
 
+@app.route("/locali.json")
+def locali_json():
+    citta = pulisci_testo(request.args.get("citta", ""))
+    if not citta:
+        return jsonify([])
+    risultati, _errore = cerca_locali("", citta, "")
+    return jsonify(risultati)
+
+
 @app.route("/locali")
 def locali():
     nome = pulisci_testo(request.args.get("nome", ""))
