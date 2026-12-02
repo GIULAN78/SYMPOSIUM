@@ -1283,7 +1283,7 @@ ENDPOINT_OVERPASS = (
 )
 
 
-def chiama_overpass(query):
+def chiama_overpass(query, tempo=18):
     import json
     import urllib.parse
     import urllib.request
@@ -1293,7 +1293,7 @@ def chiama_overpass(query):
     def uno(url):
         richiesta = urllib.request.Request(
             url, data=dati, headers={"User-Agent": "Symposium/1.0 (social eating app)"})
-        with urllib.request.urlopen(richiesta, timeout=17) as r:
+        with urllib.request.urlopen(richiesta, timeout=tempo) as r:
             risposta = json.loads(r.read().decode())
         if not isinstance(risposta, dict):
             raise ValueError("risposta non valida")
@@ -1306,7 +1306,7 @@ def chiama_overpass(query):
     ex = ThreadPoolExecutor(len(ENDPOINT_OVERPASS))
     futuri = {ex.submit(uno, u): u for u in ENDPOINT_OVERPASS}
     try:
-        for f in as_completed(futuri, timeout=18):
+        for f in as_completed(futuri, timeout=tempo):
             try:
                 risposta = f.result()
             except Exception as e:
@@ -1361,12 +1361,13 @@ def cerca_locali(nome, citta, tipo):
         risposta, errore = chiama_overpass(
             "[out:json][timeout:15];"
             'nwr["amenity"~"^(' + amenity + ')$"]' + filtro_nome + "(" + box + ");"
-            "out center 80;")
+            "out center 80;", 12)
     for livello in (() if (risposta and risposta.get("elements")) else ('["admin_level"="8"]', "")):
-        risposta, errore = chiama_overpass(costruisci(livello))
-        if risposta is None or risposta.get("elements"):
+        resto = 25 - (time.time() - inizio)
+        if resto < 6:
             break
-        if time.time() - inizio > 6:
+        risposta, errore = chiama_overpass(costruisci(livello), resto)
+        if risposta is None or risposta.get("elements"):
             break
 
     if risposta is None:
