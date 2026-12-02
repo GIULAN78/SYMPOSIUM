@@ -41,7 +41,7 @@
         {% if errore %}
             <p class="vuoto">{{ errore }}</p>
         {% elif citta %}
-            <p class="nota-mappa">{{ risultati|length }} locali trovati a {{ citta }} (massimo 80, restringi con il nome)</p>
+            <p class="nota-mappa">{{ risultati|length }} locali trovati a {{ citta }} (massimo 20, restringi con il nome o il tipo)</p>
         {% else %}
             <p class="vuoto">Scegli una città per vedere i locali.</p>
         {% endif %}
@@ -57,7 +57,7 @@
             </div>
             {% endfor %}
         </div>
-        <p class="nota-mappa">Dati © contributori di OpenStreetMap</p>
+        <p class="nota-mappa">Dati da Google Maps e © contributori di OpenStreetMap</p>
     </main>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
 <script src="/static/js/citta.js" defer></script>

@@ -1344,6 +1344,15 @@ def geocodifica_citta(citta):
 _CACHE_LOCALI = {}
 
 
+def _via_civico(indirizzo):
+    import re
+    parti = [x.strip() for x in indirizzo.split(",")]
+    via = parti[0] if parti else ""
+    if len(parti) > 1 and re.match(r"^\d+[A-Za-z]?(/\w+)?$", parti[1]):
+        via += " " + parti[1]
+    return via
+
+
 def cerca_locali_google(nome, citta, tipo):
     import time
     if not os.environ.get("GOOGLE_PLACES_KEY", "").strip():
@@ -1380,7 +1389,7 @@ def cerca_locali_google(nome, citta, tipo):
                       (p.get("primaryTypeDisplayName") or {}).get("text", ""))
         risultati.append({
             "nome": nome_l,
-            "indirizzo": (p.get("formattedAddress") or "").split(",")[0].strip(),
+            "indirizzo": _via_civico(p.get("formattedAddress") or ""),
             "tipo": tipo_l,
             "lat": round(float(pos["latitude"]), 6),
             "lng": round(float(pos["longitude"]), 6),
