@@ -1325,6 +1325,22 @@ def chiama_overpass(query):
     return None, ultimo
 
 
+def geocodifica_citta(citta):
+    import json
+    import urllib.parse
+    import urllib.request
+    try:
+        url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
+            {"q": citta + ", Italia", "format": "json", "limit": 1, "countrycodes": "it"})
+        richiesta = urllib.request.Request(url, headers={"User-Agent": "Symposium/1.0 (social eating app)"})
+        with urllib.request.urlopen(richiesta, timeout=6) as r:
+            dati = json.loads(r.read().decode())
+        sud, nord, ovest, est = dati[0]["boundingbox"]
+        return sud + "," + ovest + "," + nord + "," + est
+    except Exception:
+        return None
+
+
 def cerca_locali(nome, citta, tipo):
     amenity = next((t[2] for t in TIPI_LOCALE if t[0] == tipo), TIPI_LOCALE[0][2])
     filtro_nome = '["name"~"' + nome + '",i]' if nome else '["name"]'
@@ -1340,7 +1356,13 @@ def cerca_locali(nome, citta, tipo):
     import time
     inizio = time.time()
     risposta, errore = None, None
-    for livello in ('["admin_level"="8"]', ""):
+    box = geocodifica_citta(citta)
+    if box:
+        risposta, errore = chiama_overpass(
+            "[out:json][timeout:15];"
+            'nwr["amenity"~"^(' + amenity + ')$"]' + filtro_nome + "(" + box + ");"
+            "out center 80;")
+    for livello in (() if (risposta and risposta.get("elements")) else ('["admin_level"="8"]', "")):
         risposta, errore = chiama_overpass(costruisci(livello))
         if risposta is None or risposta.get("elements"):
             break
