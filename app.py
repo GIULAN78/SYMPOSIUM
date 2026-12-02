@@ -1341,7 +1341,60 @@ def geocodifica_citta(citta):
         return None
 
 
+_CACHE_LOCALI = {}
+
+
+def cerca_locali_google(nome, citta, tipo):
+    import time
+    if not os.environ.get("GOOGLE_PLACES_KEY", "").strip():
+        return None
+    chiave = (nome.lower(), citta.lower(), tipo)
+    voce = _CACHE_LOCALI.get(chiave)
+    if voce and voce[0] > time.time():
+        return voce[1]
+    etichetta = {"ristorante": "ristoranti e pizzerie", "pub": "pub e birrerie",
+                 "bar": "bar e caffè"}.get(tipo, "ristoranti, bar e pub")
+    testo = (nome + " " + citta) if nome else (etichetta + " a " + citta)
+    conn = get_db()
+    try:
+        consentito = _google_conta(conn)
+    finally:
+        conn.close()
+    if not consentito:
+        return None
+    d = _google_json(
+        "POST", "https://places.googleapis.com/v1/places:searchText",
+        {"textQuery": testo, "languageCode": "it", "regionCode": "IT", "maxResultCount": 20},
+        "places.displayName,places.formattedAddress,places.location,places.types,places.primaryTypeDisplayName")
+    if not d or not d.get("places"):
+        return None
+    nomi_tipo = {"pizza_restaurant": "Pizzeria", "restaurant": "Ristorante", "pub": "Pub", "bar": "Bar",
+                 "cafe": "Caffè", "fast_food_restaurant": "Fast food"}
+    risultati = []
+    for p in d["places"]:
+        nome_l = (p.get("displayName") or {}).get("text")
+        pos = p.get("location") or {}
+        if not nome_l or pos.get("latitude") is None or pos.get("longitude") is None:
+            continue
+        tipo_l = next((nomi_tipo[t] for t in (p.get("types") or []) if t in nomi_tipo),
+                      (p.get("primaryTypeDisplayName") or {}).get("text", ""))
+        risultati.append({
+            "nome": nome_l,
+            "indirizzo": (p.get("formattedAddress") or "").split(",")[0].strip(),
+            "tipo": tipo_l,
+            "lat": round(float(pos["latitude"]), 6),
+            "lng": round(float(pos["longitude"]), 6),
+        })
+    if not risultati:
+        return None
+    _CACHE_LOCALI[chiave] = (time.time() + 21600, risultati)
+    return risultati
+
+
 def cerca_locali(nome, citta, tipo):
+    trovati = cerca_locali_google(nome, citta, tipo)
+    if trovati:
+        return trovati, None
     amenity = next((t[2] for t in TIPI_LOCALE if t[0] == tipo), TIPI_LOCALE[0][2])
     filtro_nome = '["name"~"' + nome + '",i]' if nome else '["name"]'
 
