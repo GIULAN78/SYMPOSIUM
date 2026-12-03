@@ -154,23 +154,54 @@
         .catch(function () { stato.textContent = "Impossibile caricare la mappa, riprova."; });
 
     var cittaCercata = new URLSearchParams(window.location.search).get("citta");
+    var localiVisti = {};
+    var pronto = !cittaCercata;
+    var timerLocali = null;
+    var iconaLocale = L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -15],
+        html: '<img src="/static/icons/icon-192.png" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid #c8971f;background:#0d2a78;box-shadow:0 1px 4px rgba(0,0,0,.4);display:block">' });
+
+    function aggiungiLocali(locali) {
+        locali.forEach(function (x) {
+            var k = x.nome + "|" + x.lat + "|" + x.lng;
+            if (localiVisti[k]) { return; }
+            localiVisti[k] = true;
+            var comune = x.comune || cittaCercata || "";
+            L.marker([x.lat, x.lng], { icon: iconaLocale }).addTo(mappa).bindPopup(
+                "<strong>" + esc(x.nome) + "</strong><br>" + esc(x.tipo) + (x.indirizzo ? "<br>📍 " + esc(x.indirizzo) + (x.comune ? ", " + esc(x.comune) : "") : "") +
+                '<br><a href="/tavolo/nuovo?locale=' + encodeURIComponent(x.nome) + "&citta=" + encodeURIComponent(comune) +
+                "&lat=" + x.lat + "&lng=" + x.lng + '">+ Crea un banchetto qui</a>');
+        });
+    }
+
+    function caricaVicino() {
+        if (mappa.getZoom() < 12) { return; }
+        var c = mappa.getCenter();
+        var raggio = Math.min(c.distanceTo(L.latLng(c.lat, mappa.getBounds().getEast())), 20000);
+        fetch("/locali.json?lat=" + c.lat.toFixed(5) + "&lng=" + c.lng.toFixed(5) + "&raggio=" + Math.round(raggio), { credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(aggiungiLocali)
+            .catch(function () {});
+    }
+
+    mappa.on("moveend", function () {
+        if (!pronto) { return; }
+        clearTimeout(timerLocali);
+        timerLocali = setTimeout(caricaVicino, 800);
+    });
+
     if (cittaCercata) {
         fetch("/locali.json?citta=" + encodeURIComponent(cittaCercata), { credentials: "same-origin" })
             .then(function (r) { return r.json(); })
             .then(function (locali) {
-                if (!locali.length) { return; }
-                locali.forEach(function (x) {
-                    var m = L.marker([x.lat, x.lng], { icon: L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -15],
-                        html: '<img src="/static/icons/icon-192.png" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid #c8971f;background:#0d2a78;box-shadow:0 1px 4px rgba(0,0,0,.4);display:block">' }) }).addTo(mappa);
-                    m.bindPopup("<strong>" + esc(x.nome) + "</strong><br>" + esc(x.tipo) + (x.indirizzo ? "<br>📍 " + esc(x.indirizzo) : "") +
-                        '<br><a href="/tavolo/nuovo?locale=' + encodeURIComponent(x.nome) + "&citta=" + encodeURIComponent(cittaCercata) +
-                        "&lat=" + x.lat + "&lng=" + x.lng + '">+ Crea un banchetto qui</a>');
-                });
-                if (!dati.length && !posCookie()) {
-                    mappa.fitBounds(locali.map(function (x) { return [x.lat, x.lng]; }), { padding: [30, 30], maxZoom: 14 });
+                if (locali.length) {
+                    aggiungiLocali(locali);
+                    if (!dati.length && !posCookie()) {
+                        mappa.fitBounds(locali.map(function (x) { return [x.lat, x.lng]; }), { padding: [30, 30], maxZoom: 14 });
+                    }
                 }
+                setTimeout(function () { pronto = true; }, 1500);
             })
-            .catch(function () {});
+            .catch(function () { pronto = true; });
     }
 })();
 </script>

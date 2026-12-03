@@ -41,7 +41,7 @@
         {% if errore %}
             <p class="vuoto">{{ errore }}</p>
         {% elif citta %}
-            <p class="nota-mappa">{{ risultati|length }} locali trovati a {{ citta }} (massimo 20, restringi con il nome o il tipo)</p>
+            <p class="nota-mappa">{{ risultati|length }} locali trovati a {{ citta }} e dintorni (massimo 20, restringi con il nome o il tipo)</p>
         {% else %}
             <p class="vuoto">Scegli una città per vedere i locali.</p>
         {% endif %}
@@ -51,8 +51,8 @@
             <div class="card-tavolo">
                 <div class="corpo-card">
                     <h2>{{ r.nome }}</h2>
-                    <p>{{ r.tipo }}{% if r.indirizzo %} · 📍 {{ r.indirizzo }}, {{ citta }}{% endif %}</p>
-                    <a class="btn-nuovo" href="{{ url_for('nuovo_tavolo', locale=r.nome, citta=citta, lat=r.lat, lng=r.lng) }}">+ Crea un banchetto qui</a>
+                    <p>{{ r.tipo }}{% if r.indirizzo %} · 📍 {{ r.indirizzo }}, {{ r.comune or citta }}{% endif %}</p>
+                    <a class="btn-nuovo" href="{{ url_for('nuovo_tavolo', locale=r.nome, citta=(r.comune or citta), lat=r.lat, lng=r.lng) }}">+ Crea un banchetto qui</a>
                 </div>
             </div>
             {% endfor %}

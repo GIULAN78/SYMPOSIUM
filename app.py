@@ -1342,6 +1342,10 @@ def geocodifica_citta(citta):
 
 
 _CACHE_LOCALI = {}
+_CACHE_CENTRI = {}
+_URL_TESTO = "https://places.googleapis.com/v1/places:searchText"
+_CAMPI_GOOGLE = ("places.displayName,places.formattedAddress,places.location,"
+                 "places.types,places.primaryTypeDisplayName")
 
 
 def _via_civico(indirizzo):
@@ -1353,47 +1357,109 @@ def _via_civico(indirizzo):
     return via
 
 
-def cerca_locali_google(nome, citta, tipo):
-    import time
-    if not os.environ.get("GOOGLE_PLACES_KEY", "").strip():
-        return None
-    chiave = (nome.lower(), citta.lower(), tipo)
-    voce = _CACHE_LOCALI.get(chiave)
-    if voce and voce[0] > time.time():
-        return voce[1]
-    etichetta = {"ristorante": "ristoranti e pizzerie", "pub": "pub e birrerie",
-                 "bar": "bar e caffè"}.get(tipo, "ristoranti, bar e pub")
-    testo = (nome + " " + citta) if nome else (etichetta + " a " + citta)
-    conn = get_db()
-    try:
-        consentito = _google_conta(conn)
-    finally:
-        conn.close()
-    if not consentito:
-        return None
-    d = _google_json(
-        "POST", "https://places.googleapis.com/v1/places:searchText",
-        {"textQuery": testo, "languageCode": "it", "regionCode": "IT", "maxResultCount": 20},
-        "places.displayName,places.formattedAddress,places.location,places.types,places.primaryTypeDisplayName")
-    if not d or not d.get("places"):
-        return None
+def _comune_da_indirizzo(indirizzo):
+    import re
+    for parte in [x.strip() for x in indirizzo.split(",")][1:]:
+        m = re.match(r"^\d{5}\s+(.+?)(\s+[A-Z]{2})?$", parte)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def _tipi_google(tipo):
+    return {"ristorante": ["restaurant"], "pub": ["pub"], "bar": ["bar", "cafe"]}.get(
+        tipo, ["restaurant", "bar", "pub", "cafe"])
+
+
+def _luoghi_google(d):
     nomi_tipo = {"pizza_restaurant": "Pizzeria", "restaurant": "Ristorante", "pub": "Pub", "bar": "Bar",
                  "cafe": "Caffè", "fast_food_restaurant": "Fast food"}
     risultati = []
-    for p in d["places"]:
+    for p in (d or {}).get("places") or []:
         nome_l = (p.get("displayName") or {}).get("text")
         pos = p.get("location") or {}
         if not nome_l or pos.get("latitude") is None or pos.get("longitude") is None:
             continue
+        ind = p.get("formattedAddress") or ""
         tipo_l = next((nomi_tipo[t] for t in (p.get("types") or []) if t in nomi_tipo),
                       (p.get("primaryTypeDisplayName") or {}).get("text", ""))
         risultati.append({
             "nome": nome_l,
-            "indirizzo": _via_civico(p.get("formattedAddress") or ""),
+            "indirizzo": _via_civico(ind),
+            "comune": _comune_da_indirizzo(ind),
             "tipo": tipo_l,
             "lat": round(float(pos["latitude"]), 6),
             "lng": round(float(pos["longitude"]), 6),
         })
+    return risultati
+
+
+def _google_consentito():
+    conn = get_db()
+    try:
+        return _google_conta(conn)
+    finally:
+        conn.close()
+
+
+def centro_citta(citta):
+    chiave = citta.lower()
+    if chiave in _CACHE_CENTRI:
+        return _CACHE_CENTRI[chiave]
+    if not _google_consentito():
+        return None
+    d = _google_json("POST", _URL_TESTO, {"textQuery": citta + ", Italia", "languageCode": "it",
+                                          "regionCode": "IT", "maxResultCount": 1}, "places.location")
+    try:
+        pos = d["places"][0]["location"]
+        centro = (float(pos["latitude"]), float(pos["longitude"]))
+    except Exception:
+        return None
+    _CACHE_CENTRI[chiave] = centro
+    return centro
+
+
+def locali_vicino(lat, lng, raggio, tipo):
+    import time
+    raggio = max(500, min(int(raggio), 20000))
+    chiave = (round(lat, 2), round(lng, 2), raggio // 1000, tipo)
+    voce = _CACHE_LOCALI.get(chiave)
+    if voce and voce[0] > time.time():
+        return voce[1]
+    if not os.environ.get("GOOGLE_PLACES_KEY", "").strip() or not _google_consentito():
+        return None
+    d = _google_json(
+        "POST", "https://places.googleapis.com/v1/places:searchNearby",
+        {"includedTypes": _tipi_google(tipo), "maxResultCount": 20, "languageCode": "it",
+         "rankPreference": "POPULARITY",
+         "locationRestriction": {"circle": {"center": {"latitude": lat, "longitude": lng},
+                                            "radius": float(raggio)}}},
+        _CAMPI_GOOGLE)
+    risultati = _luoghi_google(d)
+    if not risultati:
+        return None
+    _CACHE_LOCALI[chiave] = (time.time() + 21600, risultati)
+    return risultati
+
+
+def cerca_locali_google(nome, citta, tipo):
+    import time
+    if not os.environ.get("GOOGLE_PLACES_KEY", "").strip():
+        return None
+    if not nome:
+        centro = centro_citta(citta)
+        if not centro:
+            return None
+        return locali_vicino(centro[0], centro[1], 10000, tipo)
+    chiave = (nome.lower(), citta.lower(), tipo)
+    voce = _CACHE_LOCALI.get(chiave)
+    if voce and voce[0] > time.time():
+        return voce[1]
+    if not _google_consentito():
+        return None
+    d = _google_json("POST", _URL_TESTO, {"textQuery": nome + " " + citta, "languageCode": "it",
+                                          "regionCode": "IT", "maxResultCount": 20}, _CAMPI_GOOGLE)
+    risultati = _luoghi_google(d)
     if not risultati:
         return None
     _CACHE_LOCALI[chiave] = (time.time() + 21600, risultati)
@@ -1465,6 +1531,19 @@ def cerca_locali(nome, citta, tipo):
 
 @app.route("/locali.json")
 def locali_json():
+    try:
+        lat = float(request.args.get("lat", ""))
+        lng = float(request.args.get("lng", ""))
+    except ValueError:
+        lat = lng = None
+    if lat is not None:
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            return jsonify([])
+        try:
+            raggio = int(float(request.args.get("raggio", "5000")))
+        except ValueError:
+            raggio = 5000
+        return jsonify(locali_vicino(lat, lng, raggio, "") or [])
     citta = pulisci_testo(request.args.get("citta", ""))
     if not citta:
         return jsonify([])
@@ -4631,7 +4710,7 @@ BANNER_COOKIE = """<style>
 #cookie-gestisci{position:fixed;left:10px;bottom:10px;z-index:9998;width:40px;height:40px;border-radius:50%;border:2px solid #c8971f;background:#0d2a78;font-size:20px;cursor:pointer;display:none}
 </style>
 <div id="cookie-banner">
-<p>🍪 Usiamo cookie tecnici necessari al funzionamento. Con il tuo consenso carichiamo anche servizi di terzi (caratteri di Google e mappe), che ricevono il tuo indirizzo IP. Nessun cookie pubblicitario.</p>
+<p>🦉 Usiamo cookie tecnici necessari al funzionamento. Con il tuo consenso carichiamo anche servizi di terzi (caratteri di Google e mappe), che ricevono il tuo indirizzo IP. Nessun cookie pubblicitario.</p>
 <div id="cb-pers">
 <label><input type="checkbox" checked disabled> Necessari (sempre attivi)</label>
 <label><input type="checkbox" id="cb-terzi"> Servizi esterni: caratteri Google e mappe</label>
@@ -4643,7 +4722,7 @@ BANNER_COOKIE = """<style>
 <button id="cb-pers-btn" type="button">Personalizza</button>
 </div>
 </div>
-<button id="cookie-gestisci" type="button" title="Preferenze cookie" aria-label="Preferenze cookie">🍪</button>
+<button id="cookie-gestisci" type="button" title="Preferenze cookie" aria-label="Preferenze cookie">🦉</button>
 <script>
 (function () {
   function leggi() { var m = document.cookie.match(/(?:^|; )symp_cookie=([^;]*)/); return m ? m[1] : null; }
