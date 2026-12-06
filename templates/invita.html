@@ -29,7 +29,7 @@
             <h2>Inviti disponibili: {% if quota.illimitata %}∞{% else %}{{ quota.totale }}{% endif %}</h2>
             {% if not quota.illimitata %}<p class="nota">{{ quota.gratis }} gratuiti questa settimana (su {{ quota.limite }}) e {{ quota.extra }} extra.</p>
             <form method="POST" action="{{ url_for('inviti_acquista') }}">
-                <button type="submit" class="btn-piccolo">Ottieni più inviti: {{ n_pacchetto }} per {{ prezzo_pacchetto }} ALX</button>
+                <button type="submit" class="btn-piccolo">Ottieni più inviti: {{ n_pacchetto }} per {{ prezzo_pacchetto }} stateri</button>
             </form>{% endif %}
         </div></div>
 

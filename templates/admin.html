@@ -44,7 +44,7 @@
         </div>
 
         <div class="card-tavolo"><div class="corpo-card">
-            <h2>💰 Prezzi in ALX</h2>
+            <h2>💰 Prezzi in stateri</h2>
             <p class="nota">Valgono solo quando il Premium è a pagamento.</p>
             <form class="form-tavolo form-nobordo" method="POST" action="{{ url_for('admin_prezzi') }}">
                 <label for="prezzo_premium">Premium, 30 giorni</label>
@@ -55,11 +55,11 @@
                 <input type="number" id="inviti_settimana" name="inviti_settimana" min="0" max="1000" value="{{ inviti_settimana_v }}" required>
                 <label for="pacchetto_inviti_n">Inviti in un pacchetto</label>
                 <input type="number" id="pacchetto_inviti_n" name="pacchetto_inviti_n" min="1" max="1000" value="{{ pacchetto_inviti_n_v }}" required>
-                <label for="prezzo_pacchetto">Prezzo del pacchetto di inviti (ALX)</label>
+                <label for="prezzo_pacchetto">Prezzo del pacchetto di inviti (stateri)</label>
                 <input type="number" id="prezzo_pacchetto" name="prezzo_pacchetto" min="0" max="100000" value="{{ prezzo_pacchetto_v }}" required>
                 <label for="limite_google">Foto Google al giorno (tetto)</label>
                 <input type="number" id="limite_google" name="limite_google" min="0" max="100000" value="{{ limite_google_v }}" required>
-                <label for="prezzo_evidenza">Banchetto in evidenza, 3 giorni (ALX)</label>
+                <label for="prezzo_evidenza">Banchetto in evidenza, 3 giorni (stateri)</label>
                 <input type="number" id="prezzo_evidenza" name="prezzo_evidenza" min="0" max="100000" value="{{ prezzo_evidenza_v }}" required>
                 <button type="submit" class="btn-nuovo">Salva prezzi</button>
             </form>
@@ -78,11 +78,11 @@
         </div></div>
 
         <div class="card-tavolo"><div class="corpo-card">
-            <h2>💰 Assegna ALX</h2>
-            <p class="nota">Accredita ALX nel Portafoglio ALX di un utente, per email.</p>
+            <h2>💰 Assegna stateri</h2>
+            <p class="nota">Accredita stateri nel Portafoglio Stateri di un utente, per email.</p>
             <form method="POST" action="{{ url_for('admin_alx') }}">
                 <input type="email" name="email" placeholder="Email dell'utente" required>
-                <input type="number" name="importo" min="1" max="100000" placeholder="ALX da accreditare" required>
+                <input type="number" name="importo" min="1" max="100000" placeholder="Stateri da accreditare" required>
                 <button type="submit" class="btn-nuovo">Accredita</button>
             </form>
         </div></div>
@@ -189,22 +189,22 @@
             <div class="stat-card"><strong>{{ extra.in_coda }}</strong><span>in lista d'attesa</span></div>
         </div>
 
-        <h3 class="titolo-sezione">💰 ALX spesi in Symposium</h3>
+        <h3 class="titolo-sezione">💰 Stateri spesi in Symposium</h3>
         <div class="griglia-stat">
-            <div class="stat-card"><strong>{{ extra.alx_totale }}</strong><span>ALX spesi in totale</span></div>
+            <div class="stat-card"><strong>{{ extra.alx_totale }}</strong><span>stateri spesi in totale</span></div>
             <div class="stat-card"><strong>{{ extra.alx_7g }}</strong><span>ultimi 7 giorni</span></div>
             <div class="stat-card"><strong>{{ extra.alx_premium }}</strong><span>per il Premium</span></div>
             <div class="stat-card"><strong>{{ extra.alx_dei }}</strong><span>per i banchetti degli dei</span></div>
             <div class="stat-card"><strong>{{ extra.alx_paganti }}</strong><span>utenti paganti</span></div>
-            <div class="stat-card"><strong>{{ extra.alx_circolazione }}</strong><span>ALX in circolazione nei Portafoglio ALX</span></div>
-            <div class="stat-card"><strong>{{ extra.alx_assegnati }}</strong><span>ALX assegnati dal pannello</span></div>
-            <div class="stat-card"><strong>{{ extra.alx_rimborsati }}</strong><span>ALX rimborsati</span></div>
+            <div class="stat-card"><strong>{{ extra.alx_circolazione }}</strong><span>stateri in circolazione nei Portafogli</span></div>
+            <div class="stat-card"><strong>{{ extra.alx_assegnati }}</strong><span>stateri assegnati dal pannello</span></div>
+            <div class="stat-card"><strong>{{ extra.alx_rimborsati }}</strong><span>stateri rimborsati</span></div>
             <div class="stat-card"><strong>{{ extra.rimborsi_coda }}</strong><span>rimborsi in coda</span></div>
-            <div class="stat-card"><strong>{{ extra.wallet_aperti }}</strong><span>Portafoglio ALX aperti</span></div>
-            <div class="stat-card"><strong>{{ extra.wallet_con_saldo }}</strong><span>Portafoglio ALX con saldo</span></div>
+            <div class="stat-card"><strong>{{ extra.wallet_aperti }}</strong><span>Portafoglio Stateri aperti</span></div>
+            <div class="stat-card"><strong>{{ extra.wallet_con_saldo }}</strong><span>Portafoglio Stateri con saldo</span></div>
             <div class="stat-card"><strong>{{ extra.premium_attivi }}</strong><span>Premium attivi ora</span></div>
         </div>
-        <p class="nota">Conteggio dal momento dell'attivazione. Gli ALX acquistati e in circolazione sono nel pannello di Alexandria.</p>
+        <p class="nota">Conteggio dal momento dell'attivazione.</p>
 
         <h3 class="titolo-sezione">Uso delle funzioni</h3>
         <div class="griglia-stat">

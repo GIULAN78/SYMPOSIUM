@@ -2933,7 +2933,7 @@ def admin_prezzi():
         flash("Inserisci due numeri interi.")
         return redirect(url_for("admin"))
     if not (0 <= pp <= 100000 and 0 <= pd <= 100000):
-        flash("I prezzi devono essere tra 0 e 100000 ALX.")
+        flash("I prezzi devono essere tra 0 e 100000 stateri.")
         return redirect(url_for("admin"))
     conn = get_db()
     salva_prezzo_alx(conn, "prezzo_premium_mensile", pp)
@@ -3736,7 +3736,7 @@ HTML_BACCO = """<style>
 </svg>
 <h2>__TITOLO__</h2>
 <p class="bb-testo">__TESTO__</p>
-<button type="button" id="bb-ok" class="btn-nuovo">🍷 Riscatta __IMPORTO__ ALX</button>
+<button type="button" id="bb-ok" class="btn-nuovo">🍷 Riscatta __IMPORTO__ stateri</button>
 <button type="button" id="bb-dopo" class="bb-dopo">Più tardi</button>
 <p id="bb-esito"></p>
 </div></div>
@@ -3752,7 +3752,7 @@ HTML_BACCO = """<style>
             .then(function (r) { return r.json(); })
             .then(function (d) {
                 if (d.ok) {
-                    es.textContent = "🎉 +" + d.importo + " ALX nel tuo Portafoglio ALX. Domani ne ricevi " + d.prossimo + "!";
+                    es.textContent = "🎉 +" + d.importo + " stateri nel tuo Portafoglio Stateri. Domani ne ricevi " + d.prossimo + "!";
                     ok.style.display = "none";
                     dopo.textContent = "Chiudi";
                 } else {
@@ -3782,10 +3782,10 @@ def banner_brindisi(risposta):
             return risposta
         if st["benvenuto"]:
             titolo = "Benvenuto al simposio!"
-            msg = "Bacco ti accoglie con %d ALX in regalo: li spendi su Symposium per inviti e banchetti speciali." % st["importo"]
+            msg = "Bacco ti accoglie con %d stateri in regalo: li spendi su Symposium per inviti e banchetti speciali." % st["importo"]
         else:
             titolo = "Brindisi del giorno!"
-            msg = "Giorno %d di fila: alza il calice e ritira i tuoi ALX in regalo. Se salti un giorno, si riparte da capo." % st["giorno"]
+            msg = "Giorno %d di fila: alza il calice e ritira i tuoi stateri in regalo. Se salti un giorno, si riparte da capo." % st["giorno"]
         html = (HTML_BACCO.replace("__TITOLO__", titolo).replace("__TESTO__", msg)
                 .replace("__IMPORTO__", str(st["importo"])))
         risposta.set_data(testo.replace("</body>", html + "</body>", 1))
@@ -4884,7 +4884,7 @@ def wallet_apri():
         except IntegrityError:
             conn.rollback()
     conn.close()
-    flash("Il tuo Portafoglio ALX è aperto.")
+    flash("Il tuo Portafoglio Stateri è aperto.")
     return redirect(url_for("wallet"))
 
 
@@ -4909,7 +4909,7 @@ def admin_alx():
                (u["id"], importo, adesso_it().isoformat()))
     esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, 'ricarica', ?, ?)",
            (u["id"], importo, adesso_it().isoformat()))
-    notifica(conn, u["id"], "wallet", "Portafoglio ALX", "Hai ricevuto %d ALX nel tuo Portafoglio ALX." % importo, url_for("wallet"))
+    notifica(conn, u["id"], "wallet", "Portafoglio Stateri", "Hai ricevuto %d stateri nel tuo Portafoglio Stateri." % importo, url_for("wallet"))
     conn.commit()
     conn.close()
     flash("Accreditati %d ALX a %s." % (importo, u["nome"]))
@@ -5091,7 +5091,7 @@ def _rimborsa_alx(conn, uid, importo, motivo, salva_pendente=True):
                (uid, importo, adesso_it().isoformat()))
     esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, 'rimborso', ?, ?)",
            (uid, -importo, adesso_it().isoformat()))
-    notifica(conn, uid, "wallet", "Portafoglio ALX", "Ti sono stati restituiti %d ALX: %s." % (importo, motivo), url_for("wallet"))
+    notifica(conn, uid, "wallet", "Portafoglio Stateri", "Ti sono stati restituiti %d stateri: %s." % (importo, motivo), url_for("wallet"))
     return True
 
 
@@ -6098,7 +6098,7 @@ def registrati():
             flash("La password deve avere almeno 6 caratteri.")
             return render_template("registrati.html")
         if request.form.get("accetto") != "1":
-            flash("Per registrarti devi accettare Privacy, Termini e regole del Portafoglio ALX.")
+            flash("Per registrarti devi accettare Privacy, Termini e regole del Portafoglio Stateri.")
             return render_template("registrati.html")
 
         eta = eta_da(data_nascita)
