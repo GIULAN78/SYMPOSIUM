@@ -4912,7 +4912,7 @@ def admin_alx():
     notifica(conn, u["id"], "wallet", "Portafoglio Stateri", "Hai ricevuto %d stateri nel tuo Portafoglio Stateri." % importo, url_for("wallet"))
     conn.commit()
     conn.close()
-    flash("Accreditati %d ALX a %s." % (importo, u["nome"]))
+    flash("Accreditati %d stateri a %s." % (importo, u["nome"]))
     return redirect(url_for("admin"))
 
 
@@ -7149,7 +7149,7 @@ def elimina_tavolo(tavolo_id):
     _importo = int(tavolo["alx_pagati"] or 0)
     if _importo > 0 and str(tavolo["data_ora"]) > adesso_it().replace(tzinfo=None).isoformat(timespec="minutes"):
         if _rimborsa_alx(conn, tavolo["organizzatore_id"], _importo, "banchetto «" + (tavolo["tema"] or "") + "» eliminato"):
-            flash("Ti sono stati restituiti %d ALX." % _importo)
+            flash("Ti sono stati restituiti %d stateri." % _importo)
         else:
             flash("Gli ALX pagati ti verranno restituiti a breve.")
     esegui(conn, "DELETE FROM richieste WHERE tavolo_id = ?", (tavolo_id,))
