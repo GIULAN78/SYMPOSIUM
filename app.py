@@ -7151,7 +7151,7 @@ def elimina_tavolo(tavolo_id):
         if _rimborsa_alx(conn, tavolo["organizzatore_id"], _importo, "banchetto «" + (tavolo["tema"] or "") + "» eliminato"):
             flash("Ti sono stati restituiti %d stateri." % _importo)
         else:
-            flash("Gli ALX pagati ti verranno restituiti a breve.")
+            flash("Gli stateri pagati ti verranno restituiti a breve.")
     esegui(conn, "DELETE FROM richieste WHERE tavolo_id = ?", (tavolo_id,))
     esegui(conn, "DELETE FROM preferiti WHERE tavolo_id = ?", (tavolo_id,))
     esegui(conn, "DELETE FROM messaggi WHERE tavolo_id = ?", (tavolo_id,))
