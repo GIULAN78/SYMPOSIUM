@@ -2769,118 +2769,15 @@ def api_alexandria(metodo, percorso, corpo=None, con_chiave=False):
 @app.route("/wallet")
 @login_richiesto
 def wallet():
-    if request.args.get("pagamento") == "ok":
-        flash("Pagamento ricevuto: gli ALX arrivano nel wallet entro un paio di minuti.")
-    elif request.args.get("pagamento") == "annullato":
-        flash("Pagamento annullato: nessun addebito.")
     conn = get_db()
-    u = utente_per_id(conn, session["utente_id"])
+    r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (session["utente_id"],)).fetchone()
+    mov = []
+    if r:
+        mov = esegui(conn, "SELECT tipo, importo, creato_il FROM wallet_alx_mov WHERE utente_id = ? ORDER BY creato_il DESC LIMIT 10",
+                     (session["utente_id"],)).fetchall()
     conn.close()
-    id_al = u["id_alexandria"]
-    if not id_al and request.args.get("collega") != "1":
-        c2 = get_db()
-        r2 = esegui(c2, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (session["utente_id"],)).fetchone()
-        mov = []
-        if r2:
-            mov = esegui(c2, "SELECT tipo, importo, creato_il FROM wallet_alx_mov WHERE utente_id = ? ORDER BY creato_il DESC LIMIT 10",
-                         (session["utente_id"],)).fetchall()
-        c2.close()
-        return render_template("wallet_alx.html", aperto=r2 is not None,
-                               saldo=int(r2["saldo"] or 0) if r2 else 0, movimenti=mov)
-    configurato = bool(os.environ.get("ALEXANDRIA_API_URL", "").strip() and os.environ.get("ALEXANDRIA_API_KEY", "").strip())
-    saldo, illimitato, errore = None, False, None
-    movimenti, pacchetti = [], {}
-    if id_al and configurato:
-        st, d = api_alexandria("GET", f"/symposium/saldo/{id_al}", con_chiave=True)
-        if st == 200 and d:
-            saldo = d.get("saldo_alx")
-            illimitato = bool(d.get("illimitato"))
-        else:
-            errore = "Non riesco a leggere il saldo da Alexandria: riprova tra qualche secondo."
-        st2, m = api_alexandria("GET", f"/wallet/{id_al}/transazioni")
-        if st2 == 200 and isinstance(m, list):
-            movimenti = m[:10]
-        st3, pk = api_alexandria("GET", "/premium/pacchetti")
-        if st3 == 200 and pk and pk.get("attivo"):
-            pacchetti = pk.get("pacchetti", {})
-    if saldo is not None or illimitato:
-        session["alx_visto"] = {"saldo": int(saldo or 0), "ill": bool(illimitato)}
-    _cr = get_db()
-    _rr = esegui(_cr, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (session["utente_id"],)).fetchone()
-    _cr.close()
-    regalo = int(_rr["saldo"] or 0) if _rr else 0
-    return render_template("wallet.html", collegato=bool(id_al), configurato=configurato, regalo=regalo,
-                           saldo=saldo, illimitato=illimitato, errore=errore,
-                           movimenti=movimenti, pacchetti=pacchetti,
-                           codice=session.get("codice_alexandria"))
-
-
-@app.route("/wallet/collega", methods=["POST"])
-@login_richiesto
-def wallet_collega():
-    st, d = api_alexandria("POST", "/auth/genera-codice")
-    if st == 200 and d and d.get("codice"):
-        session["codice_alexandria"] = d["codice"]
-    else:
-        flash("Non riesco a contattare Alexandria: riprova tra qualche secondo.")
-    return redirect(url_for("wallet"))
-
-
-@app.route("/wallet/collega/stato")
-@login_richiesto
-def wallet_collega_stato():
-    codice = session.get("codice_alexandria")
-    if not codice:
-        return jsonify({"stato": "nessuno"})
-    st, d = api_alexandria("GET", f"/auth/stato-codice/{codice}")
-    if st != 200 or not d:
-        return jsonify({"stato": "errore"})
-    if not d.get("confermato") or not d.get("id_telegram"):
-        return jsonify({"stato": "attesa"})
-    id_tg = int(d["id_telegram"])
-    conn = get_db()
-    altro = esegui(conn, "SELECT id FROM utenti WHERE id_alexandria = ? AND id != ?",
-                   (id_tg, session["utente_id"])).fetchone()
-    if altro:
-        conn.close()
-        session.pop("codice_alexandria", None)
-        return jsonify({"stato": "occupato"})
-    esegui(conn, "UPDATE utenti SET id_alexandria = ? WHERE id = ?", (id_tg, session["utente_id"]))
-    conn.commit()
-    conn.close()
-    session.pop("codice_alexandria", None)
-    return jsonify({"stato": "ok"})
-
-
-@app.route("/wallet/scollega", methods=["POST"])
-@login_richiesto
-def wallet_scollega():
-    conn = get_db()
-    esegui(conn, "UPDATE utenti SET id_alexandria = NULL WHERE id = ?", (session["utente_id"],))
-    conn.commit()
-    conn.close()
-    session.pop("codice_alexandria", None)
-    session.pop("alx_visto", None)
-    flash("Account Alexandria scollegato.")
-    return redirect(url_for("wallet"))
-
-
-@app.route("/wallet/acquista", methods=["POST"])
-@login_richiesto
-def wallet_acquista():
-    conn = get_db()
-    u = utente_per_id(conn, session["utente_id"])
-    conn.close()
-    if not u["id_alexandria"]:
-        flash("L'acquisto di ALX direttamente in Symposium non è ancora disponibile: puoi collegare un account Alexandria per acquistarli.")
-        return redirect(url_for("wallet"))
-    pacchetto = request.form.get("pacchetto", "")
-    st, d = api_alexandria("POST", "/symposium/acquista-alx",
-                           {"id_telegram": int(u["id_alexandria"]), "pacchetto": pacchetto}, con_chiave=True)
-    if st == 200 and d and d.get("ok") and d.get("url_pagamento"):
-        return redirect(d["url_pagamento"])
-    flash((d or {}).get("messaggio") or "Acquisto non disponibile al momento: riprova più tardi.")
-    return redirect(url_for("wallet"))
+    return render_template("wallet_alx.html", aperto=r is not None,
+                           saldo=int(r["saldo"] or 0) if r else 0, movimenti=mov)
 
 
 def pos_da_cookie():
@@ -2954,37 +2851,17 @@ def spendi_alx(conn, uid, importo, tipo="altro"):
     u = utente_per_id(conn, uid)
     if not u:
         return False, "Utente non trovato."
-    _loc = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
-    if _loc and int(_loc["saldo"] or 0) >= int(importo):
-        esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (int(importo), uid))
-        esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
-               (uid, tipo, int(importo), adesso_it().isoformat()))
-        esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
-               (uid, tipo, int(importo), adesso_it().isoformat()))
-        return True, ""
-    if not u["id_alexandria"]:
-        r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
-        if not r:
-            return False, "Apri il tuo Portafoglio ALX dal menu per pagare in ALX."
-        if int(r["saldo"] or 0) < int(importo):
-            return False, "Saldo ALX insufficiente nel tuo Portafoglio ALX."
-        esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (int(importo), uid))
-        esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
-               (uid, tipo, int(importo), adesso_it().isoformat()))
-        esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
-               (uid, tipo, int(importo), adesso_it().isoformat()))
-        return True, ""
-    st, d = api_alexandria("POST", "/symposium/spendi",
-                           {"id_telegram": int(u["id_alexandria"]), "importo": int(importo)}, con_chiave=True)
-    if st == 200 and d and d.get("ok"):
-        esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
-               (uid, tipo, int(importo), adesso_it().isoformat()))
-        return True, ""
-    if st == 400:
-        return False, "Saldo ALX insufficiente: puoi acquistarne dal Portafoglio ALX."
-    if st == 403:
-        return False, "Il tuo account Alexandria è sospeso: non puoi spendere ALX."
-    return False, "Non riesco a contattare Alexandria: riprova tra qualche secondo."
+    r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
+    if not r:
+        return False, "Apri il tuo Portafoglio dal menu per pagare in stateri."
+    if int(r["saldo"] or 0) < int(importo):
+        return False, "Stateri insufficienti nel tuo Portafoglio."
+    esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (int(importo), uid))
+    esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
+           (uid, tipo, int(importo), adesso_it().isoformat()))
+    esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
+           (uid, tipo, int(importo), adesso_it().isoformat()))
+    return True, ""
 
 
 @app.context_processor
