@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd04d"/>
+      <stop offset="1" stop-color="#c8971f"/>
+    </linearGradient>
+    <linearGradient id="oroScuro" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd04d"/>
+      <stop offset="1" stop-color="#c8971f"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="94" fill="url(#oro)" stroke="#8a5f0a" stroke-width="4"/>
+  <circle cx="100" cy="100" r="80" fill="none" stroke="#8a5f0a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <circle cx="100" cy="100" r="68" fill="url(#oroScuro)" stroke="#8a5f0a" stroke-width="3"/>
+  <path d="M70 62 H132 L96 100 L132 138 H70" fill="none" stroke="#6b4608" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

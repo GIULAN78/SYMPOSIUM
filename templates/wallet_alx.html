@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portafoglio ALX - Symposium</title>
+    <title>Portafoglio Stateri - Symposium</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#0d2a78">
@@ -15,28 +15,29 @@
     </header>
     <main>
         {% with messaggi = get_flashed_messages() %}{% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
-        <h3 class="titolo-sezione">💰 Portafoglio ALX</h3>
+        <h3 class="titolo-sezione"><img src="{{ url_for('static', filename='icons/statere.svg') }}" width="26" height="26" alt="" style="vertical-align:-6px;margin-right:6px">Portafoglio Stateri</h3>
         {% if not aperto %}
-        <p class="nota">Il Portafoglio ALX è il portafoglio di Symposium: serve per pagare il Premium, i banchetti degli dei e gli inviti in più. Funziona da solo, non ti serve nessun altro account.</p>
-        <form method="POST" action="{{ url_for('wallet_apri') }}"><button type="submit" class="btn-nuovo">Apri Portafoglio ALX</button></form>
+        <div style="text-align:center;margin:12px 0"><img src="{{ url_for('static', filename='icons/statere.svg') }}" width="120" height="120" alt="Statere"></div>
+        <p class="nota">Il Portafoglio Stateri serve per pagare il Premium, i banchetti degli dei e gli inviti in più. Gli stateri valgono solo su Symposium e funzionano da soli, non ti serve nessun altro account.</p>
+        <form method="POST" action="{{ url_for('wallet_apri') }}"><button type="submit" class="btn-nuovo">Apri Portafoglio Stateri</button></form>
         {% else %}
-        <div class="card-tavolo"><div class="corpo-card">
+        <div class="card-tavolo"><div class="corpo-card" style="text-align:center">
+            <img src="{{ url_for('static', filename='icons/statere.svg') }}" width="140" height="140" alt="Statere" style="display:block;margin:6px auto 10px">
             <p class="nota">Il tuo saldo</p>
-            <h2>{{ saldo }} ALX</h2>
-            <p class="nota">L'acquisto di ALX con carta in Symposium arriverà a breve.</p>
+            <h2>{{ saldo }} {{ 'statere' if saldo == 1 else 'stateri' }}</h2>
+            <p class="nota">L'acquisto di stateri con carta in Symposium arriverà a breve.</p>
         </div></div>
         <h3 class="titolo-sezione">Ultimi movimenti</h3>
         {% if not movimenti %}<p class="vuoto">Nessun movimento per ora.</p>{% endif %}
-        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'evidenza': 'Banchetto in evidenza'} %}
+        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco'} %}
         {% for m in movimenti %}
         <div class="riga-invito"><div class="info-part">
             <strong>{{ nomi.get(m.tipo, m.tipo) }}</strong>
-            <p class="interessi">{{ m.creato_il[:10] }} · {% if m.tipo in ('ricarica', 'rimborso') %}+{% else %}−{% endif %}{{ m.importo }} ALX</p>
+            <p class="interessi">{{ m.creato_il[:10] }} · {% if m.tipo in ('ricarica', 'rimborso', 'regalo') %}+{% else %}−{% endif %}{{ m.importo }} {{ 'statere' if m.importo == 1 else 'stateri' }}</p>
         </div></div>
         {% endfor %}
         {% endif %}
-        <p class="nota">Rimborsi, premi ed eventuali resti sono accreditati qui in ALX: puoi usarli anche su Alexandria oppure tenerli come accumulo.</p>
-        <p class="nota">Hai già un account Alexandria? <a class="link-dettaglio" href="{{ url_for('wallet', collega=1) }}">Collegalo</a> per usare gli stessi ALX.</p>
+        <p class="nota">Rimborsi, premi ed eventuali resti sono accreditati qui in stateri.</p>
     </main>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
 </body>

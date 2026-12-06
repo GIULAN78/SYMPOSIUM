@@ -3595,16 +3595,10 @@ def pulsante_portafoglio(risposta):
             cifra = "∞"
         else:
             locale = int(r["saldo"] or 0) if r else 0
-            visto = session.get("alx_visto") if (u and u["id_alexandria"]) else None
-            if visto and visto.get("ill"):
-                cifra = "∞"
-            elif visto:
-                cifra = str(locale + int(visto.get("saldo") or 0))
-            elif r or not (u and u["id_alexandria"]):
-                cifra = str(locale)
-        etichetta = "💰 Portafoglio ALX" + (" · " + cifra if cifra is not None else "")
+            cifra = str(locale)
+        etichetta = '<img src="/static/icons/statere.svg" width="22" height="22" alt="" style="vertical-align:-5px;margin-right:6px">Portafoglio Stateri' + (" · " + cifra if cifra is not None else "")
         html = ('<a id="fab-portafoglio" href="' + url_for("wallet")
-                + '" aria-label="Portafoglio ALX" title="Portafoglio ALX">' + etichetta + '</a>')
+                + '" aria-label="Portafoglio Stateri" title="Portafoglio Stateri">' + etichetta + '</a>')
         risposta.set_data(testo.replace("</body>", html + "</body>", 1))
     except Exception:
         pass
