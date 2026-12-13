@@ -346,6 +346,7 @@ def init_db():
         )
     """)
     aggiungi_colonna(conn, "utenti", "email_verificata", "INTEGER")
+    aggiungi_colonna(conn, "utenti", "profilo_verificato", "INTEGER")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS verifica_email (
             id {pk},
@@ -6456,7 +6457,11 @@ def modifica_profilo():
 
     if request.method == "POST":
         nome = request.form["nome"].strip()
-        data_nascita = request.form.get("data_nascita", "").strip()
+        _v = esegui(conn, "SELECT profilo_verificato, data_nascita FROM utenti WHERE id = ?", (uid,)).fetchone()
+        if _v and _v["profilo_verificato"] and int(_v["profilo_verificato"]) == 1:
+            data_nascita = _v["data_nascita"]
+        else:
+            data_nascita = request.form.get("data_nascita", "").strip()
         eta = eta_da(data_nascita)
         if eta is None or eta < 18:
             conn.close()

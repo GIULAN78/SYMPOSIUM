@@ -33,7 +33,8 @@
             <input type="text" id="nome" name="nome" value="{{ u.nome }}" required>
 
             <label for="data_nascita">Data di nascita</label>
-            <input type="date" id="data_nascita" name="data_nascita" value="{{ u.data_nascita or '' }}" required>
+            <input type="date" id="data_nascita" name="data_nascita" value="{{ u.data_nascita or '' }}" required {% if u.profilo_verificato %}disabled{% endif %}>
+            {% if u.profilo_verificato %}<p style="font-size:.85em;opacity:.8">Profilo verificato: la data di nascita non è più modificabile.</p>{% endif %}
 
             <label for="citta">Città</label>
             <input type="text" id="citta" name="citta" value="{{ u.citta or '' }}">
