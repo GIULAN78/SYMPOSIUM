@@ -5811,7 +5811,7 @@ def dettaglio_tavolo(tavolo_id):
     tavolo = esegui(conn, """
         SELECT t.id, t.tema, t.data_ora, t.obiettivo, t.posti_totali, t.organizzatore_id,
                t.citta, t.descrizione, t.min_partecipanti, t.eta_min, t.eta_max, t.foto_url,
-               t.locale_id,
+               t.locale_id, t.lat, t.lng,
                l.nome AS locale_nome,
                u.nome AS organizzatore_nome,
                u.foto_url AS organizzatore_foto,
@@ -5892,6 +5892,10 @@ def dettaglio_tavolo(tavolo_id):
             _altri |= set_interessi(_p["interessi"])
     interessi_comuni = sorted(miei & _altri)
     perc_posti = int(min(100, len(partecipanti) * 100 / tavolo["posti_totali"])) if tavolo["posti_totali"] else 0
+    km_da_te = None
+    _pos = pos_da_cookie()
+    if _pos and tavolo["lat"] and tavolo["lng"]:
+        km_da_te = round(distanza_km(_pos[0], _pos[1], tavolo["lat"], tavolo["lng"]), 1)
 
     gia_iscritto = any(p["id"] == uid for p in partecipanti)
     sono_organizzatore = uid == tavolo["organizzatore_id"]
@@ -5917,6 +5921,7 @@ def dettaglio_tavolo(tavolo_id):
         stat_criteri=stat_criteri,
         interessi_comuni=interessi_comuni,
         perc_posti=perc_posti,
+        km_da_te=km_da_te,
         prezzo_top=prezzo_top,
         **stato_preferiti(tavolo_id, tavolo["locale_id"]),
         **dati_richieste(tavolo_id),

@@ -143,6 +143,7 @@
                 <div style="height:10px;border-radius:6px;background:rgba(128,128,128,.35);overflow:hidden;margin:6px 0"><div style="height:100%;width:{{ perc_posti }}%;background:linear-gradient(90deg,#ffd04d,#c8971f)"></div></div>
                 <p class="posti">{{ partecipanti|length }} / {{ tavolo.posti_totali }} posti occupati{% if eta_media %} · Range {{ range_eta[0] }}-{{ range_eta[1] }}, età media ~{{ eta_media }}{% endif %}</p>
                 {% if interessi_comuni %}<p class="data">✨ Interessi in comune: {{ interessi_comuni|join(', ') }}</p>{% endif %}
+                {% if km_da_te is not none %}<p class="data">📍 {{ km_da_te|string|replace('.', ',') }} km da te</p>{% endif %}
 
                 {% if puo_valutare %}
                 <div class="valuta">
