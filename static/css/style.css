@@ -1883,3 +1883,10 @@ html[data-tema="scuro"] .badge-eroe *,
 html[data-tema="scuro"] .eroe *,
 html[data-tema="scuro"] /* Portafoglio ALX */
 #fab-portafoglio *{color:#111 !important}
+
+
+/* === Leggibilita: link e pagine di errore === */
+.link-dettaglio { color: #ffd04d; }
+.card-tavolo .link-dettaglio, .scheda .link-dettaglio { color: #0d2a78; font-weight: 600; }
+html[data-tema="scuro"] .card-tavolo .link-dettaglio, html[data-tema="scuro"] .scheda .link-dettaglio { color: #ffd84d; }
+.nota-errore { color: #fffdf6; font-size: 1.05rem; margin-left: 0; }

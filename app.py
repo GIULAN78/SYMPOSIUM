@@ -5686,7 +5686,7 @@ PAGINA_ERRORE = """<!DOCTYPE html>
 <html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>@T@ - Symposium</title><link rel="stylesheet" href="/static/css/style.css"><meta name="theme-color" content="#0d2a78"></head>
 <body><header><h1><a class="logo-link" href="/">Symposium</a></h1></header>
-<main><h3 class="titolo-sezione">@T@</h3><p class="nota">@X@</p>
+<main><h3 class="titolo-sezione">@T@</h3><p class="nota nota-errore">@X@</p>
 <p><a class="btn-nuovo" href="/">Vai alla pagina iniziale</a></p></main></body></html>"""
 
 
