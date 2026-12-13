@@ -1762,3 +1762,124 @@ details.altre-opzioni summary {
     border: 2px solid #b8860b;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 10px rgba(0, 0, 0, 0.45);
 }
+
+
+/* === Tema scuro (Tablo) === */
+html[data-tema="scuro"]{--notte:#0b0b0c;--notte-chiaro:#1c1c1e;--oro:#ffd84d;--oro-chiaro:#ffe680;--avorio:#1c1c1e;--avorio-scuro:#2a2a2d;--testo:#ffd84d}
+html[data-tema="scuro"] body{background:#000 !important;color:#ffd84d}
+html[data-tema="scuro"] h1,html[data-tema="scuro"] h2,html[data-tema="scuro"] h3,html[data-tema="scuro"] p,html[data-tema="scuro"] li,html[data-tema="scuro"] td,html[data-tema="scuro"] th,html[data-tema="scuro"] small,html[data-tema="scuro"] span,html[data-tema="scuro"] label,html[data-tema="scuro"] a,html[data-tema="scuro"] strong{color:#ffd84d}
+html[data-tema="scuro"] input,html[data-tema="scuro"] textarea,html[data-tema="scuro"] select{background:#1c1c1e;color:#ffd84d;border-color:#ffd84d}
+html[data-tema="scuro"] .form-tavolo input,
+html[data-tema="scuro"] .form-tavolo textarea,
+html[data-tema="scuro"] .descrizione,
+html[data-tema="scuro"] .tag,
+html[data-tema="scuro"] .bolla,
+html[data-tema="scuro"] .valuta,
+html[data-tema="scuro"] .pill,
+html[data-tema="scuro"] .lista-stat,
+html[data-tema="scuro"] .notifica.non-letta,
+html[data-tema="scuro"] .codice-grande,
+html[data-tema="scuro"] /* Fine tema vivace */
+
+/* Tipologie */
+.form-tavolo select,
+html[data-tema="scuro"] .riquadro-tipologia,
+html[data-tema="scuro"] .chip-int span,
+html[data-tema="scuro"] .limiti-banchetto,
+html[data-tema="scuro"] .card-tavolo,
+html[data-tema="scuro"] .stat-card,
+html[data-tema="scuro"] /* Inviti */
+.riga-invito,
+html[data-tema="scuro"] .av-vuoto,
+html[data-tema="scuro"] /* Cerchio magico */
+.box-cerchio,
+html[data-tema="scuro"] /* Avviso email */
+#avviso-email,
+html[data-tema="scuro"] /* Gradi Ospite ed Eroe */
+.badge-ospite,
+html[data-tema="scuro"] .ospite,
+html[data-tema="scuro"] #barra-utente .bu-iniz,
+html[data-tema="scuro"] .banner-preset{background:#141416 !important;color:#ffd84d !important;border-color:#ffd84d !important}
+html[data-tema="scuro"] .form-tavolo input *,
+html[data-tema="scuro"] .form-tavolo textarea *,
+html[data-tema="scuro"] .descrizione *,
+html[data-tema="scuro"] .tag *,
+html[data-tema="scuro"] .bolla *,
+html[data-tema="scuro"] .valuta *,
+html[data-tema="scuro"] .pill *,
+html[data-tema="scuro"] .lista-stat *,
+html[data-tema="scuro"] .notifica.non-letta *,
+html[data-tema="scuro"] .codice-grande *,
+html[data-tema="scuro"] /* Fine tema vivace */
+
+/* Tipologie */
+.form-tavolo select *,
+html[data-tema="scuro"] .riquadro-tipologia *,
+html[data-tema="scuro"] .chip-int span *,
+html[data-tema="scuro"] .limiti-banchetto *,
+html[data-tema="scuro"] .card-tavolo *,
+html[data-tema="scuro"] .stat-card *,
+html[data-tema="scuro"] /* Inviti */
+.riga-invito *,
+html[data-tema="scuro"] .av-vuoto *,
+html[data-tema="scuro"] /* Cerchio magico */
+.box-cerchio *,
+html[data-tema="scuro"] /* Avviso email */
+#avviso-email *,
+html[data-tema="scuro"] /* Gradi Ospite ed Eroe */
+.badge-ospite *,
+html[data-tema="scuro"] .ospite *,
+html[data-tema="scuro"] #barra-utente .bu-iniz *,
+html[data-tema="scuro"] .banner-preset *{color:#ffd84d !important}
+html[data-tema="scuro"] .btn-nuovo,
+html[data-tema="scuro"] .btn-indietro,
+html[data-tema="scuro"] .btn-nuovo:hover,
+html[data-tema="scuro"] .btn-indietro:hover,
+html[data-tema="scuro"] .badge,
+html[data-tema="scuro"] .tag-comune,
+html[data-tema="scuro"] .badge-grad,
+html[data-tema="scuro"] .pill-fascia:has(input:checked),
+html[data-tema="scuro"] .pill:has(input:checked),
+html[data-tema="scuro"] .banner-feedback,
+html[data-tema="scuro"] .campanella,
+html[data-tema="scuro"] .btn-chiaro:hover,
+html[data-tema="scuro"] .toggle-vista a.attivo,
+html[data-tema="scuro"] .badge-punti,
+html[data-tema="scuro"] .barra-riempi,
+html[data-tema="scuro"] /* Tipologie 2 */
+.tipologia-etichetta,
+html[data-tema="scuro"] .chip-int input:checked + span,
+html[data-tema="scuro"] header h1,
+html[data-tema="scuro"] .tipologia-etichetta,
+html[data-tema="scuro"] /* Pulsante crea */
+#fab-crea,
+html[data-tema="scuro"] .badge-eroe,
+html[data-tema="scuro"] .eroe,
+html[data-tema="scuro"] /* Portafoglio ALX */
+#fab-portafoglio{background:#ffd84d !important;color:#111 !important}
+html[data-tema="scuro"] .btn-nuovo *,
+html[data-tema="scuro"] .btn-indietro *,
+html[data-tema="scuro"] .btn-nuovo:hover *,
+html[data-tema="scuro"] .btn-indietro:hover *,
+html[data-tema="scuro"] .badge *,
+html[data-tema="scuro"] .tag-comune *,
+html[data-tema="scuro"] .badge-grad *,
+html[data-tema="scuro"] .pill-fascia:has(input:checked) *,
+html[data-tema="scuro"] .pill:has(input:checked) *,
+html[data-tema="scuro"] .banner-feedback *,
+html[data-tema="scuro"] .campanella *,
+html[data-tema="scuro"] .btn-chiaro:hover *,
+html[data-tema="scuro"] .toggle-vista a.attivo *,
+html[data-tema="scuro"] .badge-punti *,
+html[data-tema="scuro"] .barra-riempi *,
+html[data-tema="scuro"] /* Tipologie 2 */
+.tipologia-etichetta *,
+html[data-tema="scuro"] .chip-int input:checked + span *,
+html[data-tema="scuro"] header h1 *,
+html[data-tema="scuro"] .tipologia-etichetta *,
+html[data-tema="scuro"] /* Pulsante crea */
+#fab-crea *,
+html[data-tema="scuro"] .badge-eroe *,
+html[data-tema="scuro"] .eroe *,
+html[data-tema="scuro"] /* Portafoglio ALX */
+#fab-portafoglio *{color:#111 !important}
