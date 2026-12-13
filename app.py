@@ -5886,6 +5886,13 @@ def dettaglio_tavolo(tavolo_id):
     range_eta = (min(eta_list), max(eta_list)) if eta_list else None
     eta_media = round(sum(eta_list) / len(eta_list)) if eta_list else None
 
+    _altri = set()
+    for _p in partecipanti:
+        if _p["id"] != uid:
+            _altri |= set_interessi(_p["interessi"])
+    interessi_comuni = sorted(miei & _altri)
+    perc_posti = int(min(100, len(partecipanti) * 100 / tavolo["posti_totali"])) if tavolo["posti_totali"] else 0
+
     gia_iscritto = any(p["id"] == uid for p in partecipanti)
     sono_organizzatore = uid == tavolo["organizzatore_id"]
     completo = len(partecipanti) >= tavolo["posti_totali"]
@@ -5908,6 +5915,8 @@ def dettaglio_tavolo(tavolo_id):
         puo_valutare=puo_valutare,
         mio_voto=mio_voto,
         stat_criteri=stat_criteri,
+        interessi_comuni=interessi_comuni,
+        perc_posti=perc_posti,
         prezzo_top=prezzo_top,
         **stato_preferiti(tavolo_id, tavolo["locale_id"]),
         **dati_richieste(tavolo_id),
