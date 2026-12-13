@@ -347,6 +347,7 @@ def init_db():
     """)
     aggiungi_colonna(conn, "utenti", "email_verificata", "INTEGER")
     aggiungi_colonna(conn, "utenti", "profilo_verificato", "INTEGER")
+    aggiungi_colonna(conn, "utenti", "tema_scuro", "INTEGER")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS verifica_email (
             id {pk},
@@ -1806,13 +1807,59 @@ def piede(risposta):
     return risposta
 
 
+def tema_scuro_di(conn, uid):
+    r = esegui(conn, "SELECT tema_scuro FROM utenti WHERE id = ?", (uid,)).fetchone()
+    return bool(r and r["tema_scuro"] and int(r["tema_scuro"]) == 1)
+
+
+@app.after_request
+def applica_tema_scuro(risposta):
+    try:
+        if (
+            risposta.status_code != 200
+            or risposta.mimetype != "text/html"
+            or request.endpoint in (None, "static", "service_worker")
+        ):
+            return risposta
+        uid = session.get("utente_id")
+        if not uid:
+            return risposta
+        if "tema_scuro" not in session:
+            _c = get_db()
+            session["tema_scuro"] = 1 if tema_scuro_di(_c, uid) else 0
+            _c.close()
+        if session.get("tema_scuro") != 1:
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if "<html" in testo and 'data-tema=' not in testo[:600]:
+            risposta.set_data(testo.replace("<html", '<html data-tema="scuro"', 1))
+    except Exception:
+        pass
+    return risposta
+
+
+@app.route("/impostazioni/tema", methods=["POST"])
+@login_richiesto
+def imposta_tema():
+    conn = get_db()
+    uid = session["utente_id"]
+    nuovo = 0 if tema_scuro_di(conn, uid) else 1
+    esegui(conn, "UPDATE utenti SET tema_scuro = ? WHERE id = ?", (nuovo, uid))
+    conn.commit()
+    conn.close()
+    session["tema_scuro"] = nuovo
+    flash("Sfondo scuro attivato." if nuovo else "Sfondo scuro disattivato.")
+    return redirect(url_for("impostazioni"))
+
+
 @app.route("/impostazioni")
 @login_richiesto
 def impostazioni():
     conn = get_db()
     u = utente_per_id(conn, session["utente_id"])
+    tema_scuro = tema_scuro_di(conn, session["utente_id"])
     conn.close()
-    return render_template("impostazioni.html", u=u)
+    return render_template("impostazioni.html", u=u, tema_scuro=tema_scuro)
 
 
 @app.route("/impostazioni/password", methods=["POST"])

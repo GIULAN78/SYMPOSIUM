@@ -36,6 +36,16 @@
 
         <div class="card-tavolo">
             <div class="corpo-card">
+                <h2>Aspetto</h2>
+                <p>Sfondo scuro: fondo nero e scritte gialle.</p>
+                <form method="POST" action="{{ url_for('imposta_tema') }}">
+                    <button type="submit" class="btn-piccolo">{{ 'Disattiva' if tema_scuro else 'Attiva' }} sfondo scuro</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-tavolo">
+            <div class="corpo-card">
                 <h2>Cambia password</h2>
                 <form class="form-tavolo form-nobordo" method="POST" action="{{ url_for('cambia_password') }}">
                     <label for="attuale">Password attuale</label>
