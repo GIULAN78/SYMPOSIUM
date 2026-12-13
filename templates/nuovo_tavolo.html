@@ -31,8 +31,12 @@
             .sel-tip-scroll{position:relative;flex:1;overflow-y:auto;padding-right:4px}
             .sel-tip-scroll h4{margin:10px 0 6px}
             .sel-tip-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-            .sel-tip-card{position:relative;aspect-ratio:16/10;border-radius:12px;border:3px solid transparent;background-color:#0d2a78;background-size:cover;background-position:center;cursor:pointer;padding:0;overflow:hidden}
-            .sel-tip-card .sel-tip-nome{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;font-size:13px;font-weight:700;color:#fff;text-align:left;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
+            .sel-tip-card{display:flex;flex-direction:column;border-radius:12px;border:3px solid transparent;background:#fffdf6;cursor:pointer;padding:0;overflow:hidden;text-align:left;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+            .sel-tip-img{display:block;width:100%;aspect-ratio:16/10;background-color:#0d2a78;background-size:cover;background-position:center}
+            .sel-tip-card .sel-tip-nome{display:block;padding:6px 8px 2px;font-size:13px;font-weight:700;color:#0d2a78}
+            .sel-tip-card .sel-tip-descr{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:0 8px 8px;font-size:12px;line-height:1.3;font-weight:400;color:#3a4a7a}
+            html[data-tema="scuro"] .sel-tip-card{background:#141416}
+            html[data-tema="scuro"] .sel-tip-card .sel-tip-nome,html[data-tema="scuro"] .sel-tip-card .sel-tip-descr{color:#ffd84d}
             .sel-tip-card.sel{border-color:#ffd04d;box-shadow:0 0 0 2px #c8971f}
             </style>
             <div class="sel-tip">
@@ -42,7 +46,7 @@
                     <section id="g{{ loop.index }}">
                         <h4>{{ gruppo }}</h4>
                         <div class="sel-tip-griglia">
-                            {% for t in elenco %}<button type="button" class="sel-tip-card" data-slug="{{ t.slug }}" style="{% if IMM_TIP.get(t.slug) %}background-image:url('{{ IMM_TIP[t.slug] }}'){% endif %}"><span class="sel-tip-nome">{{ t.emoji }} {{ t.nome }}{% if t.esclusiva %} ⚜️{% endif %}</span></button>{% endfor %}
+                            {% for t in elenco %}<button type="button" class="sel-tip-card" data-slug="{{ t.slug }}"><span class="sel-tip-img" style="{% if IMM_TIP.get(t.slug) %}background-image:url('{{ IMM_TIP[t.slug] }}'){% endif %}"></span><span class="sel-tip-nome">{{ t.emoji }} {{ t.nome }}{% if t.esclusiva %} ⚜️{% endif %}</span><span class="sel-tip-descr">{{ t.descrizione }}</span></button>{% endfor %}
                         </div>
                     </section>
                     {% endfor %}
