@@ -23,6 +23,31 @@
         <p><a class="link-dettaglio" href="{{ url_for('modelli') }}">📋 Usa un preimpostato</a></p>
         <form class="form-tavolo" method="POST" action="{{ url_for('nuovo_tavolo') }}">
             <label for="tipologia">Che banchetto vuoi organizzare? *</label>
+            <style>
+            .sel-tip{display:flex;gap:8px;height:62vh;min-height:360px;margin:8px 0 12px}
+            .sel-tip-nav{flex:0 0 92px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+            .sel-tip-nav button{font-size:12px;line-height:1.2;padding:8px 6px;border-radius:10px;border:2px solid #c8971f;background:#0d2a78;color:#ffe27a;cursor:pointer;text-align:center}
+            .sel-tip-nav button.att{background:#ffd04d;color:#111}
+            .sel-tip-scroll{position:relative;flex:1;overflow-y:auto;padding-right:4px}
+            .sel-tip-scroll h4{margin:10px 0 6px}
+            .sel-tip-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+            .sel-tip-card{position:relative;aspect-ratio:16/10;border-radius:12px;border:3px solid transparent;background-color:#0d2a78;background-size:cover;background-position:center;cursor:pointer;padding:0;overflow:hidden}
+            .sel-tip-card .sel-tip-nome{position:absolute;left:0;right:0;bottom:0;padding:18px 6px 6px;font-size:13px;font-weight:700;color:#fff;text-align:left;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0))}
+            .sel-tip-card.sel{border-color:#ffd04d;box-shadow:0 0 0 2px #c8971f}
+            </style>
+            <div class="sel-tip">
+                <nav class="sel-tip-nav">{% for gruppo, elenco in GRUPPI_TIPOLOGIE %}<button type="button" data-g="g{{ loop.index }}">{{ gruppo }}</button>{% endfor %}</nav>
+                <div class="sel-tip-scroll" id="sel-tip-scroll">
+                    {% for gruppo, elenco in GRUPPI_TIPOLOGIE %}
+                    <section id="g{{ loop.index }}">
+                        <h4>{{ gruppo }}</h4>
+                        <div class="sel-tip-griglia">
+                            {% for t in elenco %}<button type="button" class="sel-tip-card" data-slug="{{ t.slug }}" style="{% if IMM_TIP.get(t.slug) %}background-image:url('{{ IMM_TIP[t.slug] }}'){% endif %}"><span class="sel-tip-nome">{{ t.emoji }} {{ t.nome }}{% if t.esclusiva %} ⚜️{% endif %}</span></button>{% endfor %}
+                        </div>
+                    </section>
+                    {% endfor %}
+                </div>
+            </div>
             <select id="tipologia" name="tipologia" required>
                 <option value="">Scegli la tipologia...</option>
                 {% for gruppo, elenco in GRUPPI_TIPOLOGIE %}
@@ -83,6 +108,42 @@
     }
     var t = p.get("tipologia"), s = document.getElementById("tipologia");
     if (t && s) { s.value = t; s.dispatchEvent(new Event("change")); }
+})();
+</script>
+<script>
+(function () {
+    var s = document.getElementById("tipologia"), box = document.getElementById("sel-tip-scroll");
+    if (!s || !box) { return; }
+    var cards = box.querySelectorAll(".sel-tip-card");
+    var nav = document.querySelectorAll(".sel-tip-nav button");
+    function evidenzia() {
+        cards.forEach(function (c) { c.classList.toggle("sel", c.getAttribute("data-slug") === s.value); });
+    }
+    cards.forEach(function (c) {
+        c.addEventListener("click", function () {
+            s.value = c.getAttribute("data-slug");
+            s.dispatchEvent(new Event("change"));
+            evidenzia();
+        });
+    });
+    s.addEventListener("change", evidenzia);
+    nav.forEach(function (b) {
+        b.addEventListener("click", function () {
+            var el = document.getElementById(b.getAttribute("data-g"));
+            if (el) { box.scrollTo({ top: el.offsetTop, behavior: "smooth" }); }
+        });
+    });
+    function attivo() {
+        var cur = 0;
+        nav.forEach(function (b, i) {
+            var el = document.getElementById(b.getAttribute("data-g"));
+            if (el && el.offsetTop <= box.scrollTop + 12) { cur = i; }
+        });
+        nav.forEach(function (b, i) { b.classList.toggle("att", i === cur); });
+    }
+    box.addEventListener("scroll", attivo);
+    attivo();
+    evidenzia();
 })();
 </script>
 </body>

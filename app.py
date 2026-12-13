@@ -3246,7 +3246,7 @@ def admin_feedback():
 @app.context_processor
 def tipologie_ctx():
     imm = {}
-    if request.endpoint in ("home", "dettaglio_tavolo", "mappa"):
+    if request.endpoint in ("home", "dettaglio_tavolo", "mappa", "nuovo_tavolo"):
         try:
             conn = get_db()
             imm = {r["slug"]: r["url"] for r in esegui(conn, "SELECT slug, url FROM immagini_tipologie").fetchall()}
