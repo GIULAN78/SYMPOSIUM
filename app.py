@@ -1139,7 +1139,7 @@ def home():
             else:
                 t["km"] = None
         raggio = request.args.get("raggio", "")
-        if raggio.isdigit() and int(raggio) in (10, 30, 50, 100):
+        if raggio.isdigit() and 5 <= int(raggio) < 150:
             tavoli = [t for t in tavoli if t["km"] is not None and t["km"] <= int(raggio)]
         if request.args.get("vicini") == "1":
             tavoli.sort(key=lambda t: (t["km"] is None, t["km"] or 0))

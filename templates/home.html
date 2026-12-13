@@ -55,10 +55,10 @@
             {% if utente_nome %}<label class="filtro"><input type="checkbox" name="salvati" value="1" {% if request.args.get('salvati') == '1' %}checked{% endif %}> ❤️ Salvati</label>{% endif %}
             <label class="filtro"><input type="checkbox" name="confermati" value="1" {% if solo_confermati %}checked{% endif %}> Confermati</label>
             {% if pos_attiva %}
-            <select name="raggio" class="select-tipo">
-                <option value="">Tutte le distanze</option>
-                {% for km in (10, 30, 50, 100) %}<option value="{{ km }}" {% if raggio_sel == km|string %}selected{% endif %}>Entro {{ km }} km</option>{% endfor %}
-            </select>
+            <div class="filtro" style="display:block;width:100%">
+                <label for="raggio">Raggio: <strong id="raggio-val">{% if raggio_sel and raggio_sel.isdigit() and raggio_sel|int < 150 %}{{ raggio_sel }} km{% else %}tutte le distanze{% endif %}</strong></label>
+                <input type="range" id="raggio" name="raggio" min="5" max="150" step="5" value="{% if raggio_sel and raggio_sel.isdigit() %}{{ raggio_sel }}{% else %}150{% endif %}" style="width:100%" oninput="document.getElementById('raggio-val').textContent = this.value >= 150 ? 'tutte le distanze' : this.value + ' km'">
+            </div>
             <label class="filtro"><input type="checkbox" name="vicini" value="1" {% if vicini_sel %}checked{% endif %}> Più vicini</label>
             {% endif %}
             <button type="submit" class="btn-iscriviti">Cerca</button>
