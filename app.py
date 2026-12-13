@@ -3278,6 +3278,9 @@ def tipologie_ctx():
             conn.close()
         except Exception:
             imm = {}
+        base = {t["slug"]: "/static/tipologie/%s.jpg" % t["slug"] for _g, _el in GRUPPI_TIPOLOGIE for t in _el}
+        base.update({k: u for k, u in imm.items() if u})
+        imm = base
     return {
         "GRUPPI_TIPOLOGIE": GRUPPI_TIPOLOGIE,
         "TIPOLOGIE_PER_SLUG": TIPOLOGIE_PER_SLUG,
