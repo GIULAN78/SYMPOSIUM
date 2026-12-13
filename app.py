@@ -1036,6 +1036,31 @@ def e_iscritto(conn, tavolo_id, utente_id):
 
 
 @app.context_processor
+def _carte_home():
+    def iscritti_avatar(tid):
+        try:
+            _c = get_db()
+            r = esegui(_c, "SELECT u.nome AS nome, u.foto_url AS foto_url FROM iscrizioni i JOIN utenti u ON u.id = i.utente_id WHERE i.tavolo_id = ? ORDER BY i.id ASC LIMIT 5", (tid,)).fetchall()
+            _c.close()
+            return [dict(x) for x in r]
+        except Exception:
+            return []
+
+    def giorno_etichetta(d):
+        try:
+            g = str(d)[:10]
+            oggi = adesso_it().replace(tzinfo=None).date()
+            if g == oggi.isoformat():
+                return "OGGI · " + str(d)[11:16]
+            if g == (oggi + timedelta(days=1)).isoformat():
+                return "DOMANI · " + str(d)[11:16]
+        except Exception:
+            pass
+        return ""
+    return {"iscritti_avatar": iscritti_avatar, "giorno_etichetta": giorno_etichetta}
+
+
+@app.context_processor
 def _carosello_locali():
     def locali_carosello():
         try:

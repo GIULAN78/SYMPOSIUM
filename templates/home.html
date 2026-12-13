@@ -127,6 +127,7 @@
                         {% if t.voti_locale %}<span class="badge badge-grad">👍 {{ t.voti_pos|percento(t.voti_locale) }}%</span>{% endif %}
                     </p>
                     <p class="data">🗓️ {{ t.data_ora|data_it }}</p>
+                    {% set gg = giorno_etichetta(t.data_ora) %}{% if gg %}<p><span class="badge badge-conf">{{ gg }}</span></p>{% endif %}
                 {% set sp = spesa_di(t.id) %}{% if sp %}<p>💶 circa {{ sp }} € a persona</p>{% endif %}
                 {% if t.affinita == 1 %}<p>⭐ Organizzato da qualcuno con cui ti sei trovato bene</p>{% endif %}
                 {% set pt = partner_di(t.id) %}{% if pt %}<p>🤝 Locale partner{% if pt.sconto %} · {{ pt.sconto }}{% endif %}</p>{% endif %}
@@ -142,7 +143,9 @@
                         {{ avatar(t.organizzatore_foto, t.organizzatore_nome, 'avatar-sm') }}
                         <span>Organizzato da {{ t.organizzatore_nome or "Anonimo" }}</span>
                     </p>
+                    {% if t.posti_totali %}<div style="height:10px;border-radius:6px;background:rgba(128,128,128,.35);overflow:hidden;margin:6px 0"><div style="height:100%;width:{{ [100, (t.iscritti * 100 / t.posti_totali)|int]|min }}%;background:linear-gradient(90deg,#ffd04d,#c8971f)"></div></div>{% endif %}
                     <p class="posti">{{ t.iscritti }} / {{ t.posti_totali }} posti occupati{% if t.min_partecipanti %} · minimo {{ t.min_partecipanti }}{% endif %}</p>
+                    {% set av = iscritti_avatar(t.id) %}{% if av %}<p class="riga-org">{% for a in av %}{{ avatar(a.foto_url, a.nome, 'avatar-sm') }}{% endfor %}</p>{% endif %}
 
                     {% if t.gia_iscritto %}
                         <button class="btn-iscriviti" disabled>Hai preso posto ✓</button>
