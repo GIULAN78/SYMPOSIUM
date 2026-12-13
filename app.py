@@ -1091,6 +1091,28 @@ def home():
         tavoli = [t for t in tavoli if fascia_di(t["data_ora"]) in fasce_sel]
     if tip_sel in TIPOLOGIE_PER_SLUG:
         tavoli = [t for t in tavoli if t["tipologia"] == tip_sel]
+    _giorno = request.args.get("giorno", "")
+    _dal = request.args.get("dal", "").strip()
+    _al = request.args.get("al", "").strip()
+    _oggi = adesso_it().replace(tzinfo=None).date()
+    if _giorno == "oggi":
+        _dal = _al = _oggi.isoformat()
+    elif _giorno == "domani":
+        _dal = _al = (_oggi + timedelta(days=1)).isoformat()
+    for _nome in ("_dal", "_al"):
+        _val = locals()[_nome]
+        try:
+            date.fromisoformat(_val)
+        except ValueError:
+            if _nome == "_dal":
+                _dal = ""
+            else:
+                _al = ""
+    if _dal:
+        tavoli = [t for t in tavoli if t["data_ora"] and str(t["data_ora"])[:10] >= _dal]
+    if _al:
+        tavoli = [t for t in tavoli if t["data_ora"] and str(t["data_ora"])[:10] <= _al]
+
     if request.args.get("lastminute") == "1":
         _ora = adesso_it().replace(tzinfo=None)
         _da = _ora.isoformat(timespec="minutes")

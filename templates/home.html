@@ -43,6 +43,16 @@
                 {% endfor %}
             </div>
 
+            <div class="gruppo-fasce">
+                <span class="titolo-fasce">Giorno</span>
+                <label class="pill-fascia"><input type="radio" name="giorno" value="" {% if not request.args.get('giorno') %}checked{% endif %}> Tutti</label>
+                <label class="pill-fascia"><input type="radio" name="giorno" value="oggi" {% if request.args.get('giorno') == 'oggi' %}checked{% endif %}> Oggi</label>
+                <label class="pill-fascia"><input type="radio" name="giorno" value="domani" {% if request.args.get('giorno') == 'domani' %}checked{% endif %}> Domani</label>
+            </div>
+            <div class="filtro" style="display:block;width:100%">
+                Oppure dal <input type="date" name="dal" value="{{ request.args.get('dal', '') }}"> al <input type="date" name="al" value="{{ request.args.get('al', '') }}">
+            </div>
+
             {% if utente_nome %}
             <label class="filtro"><input type="checkbox" name="eta" value="1" {% if solo_eta %}checked{% endif %}> Della mia età</label>
             {% endif %}
