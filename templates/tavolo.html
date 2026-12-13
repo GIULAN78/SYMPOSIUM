@@ -142,6 +142,13 @@
                 {% endif %}
                 <div style="height:10px;border-radius:6px;background:rgba(128,128,128,.35);overflow:hidden;margin:6px 0"><div style="height:100%;width:{{ perc_posti }}%;background:linear-gradient(90deg,#ffd04d,#c8971f)"></div></div>
                 <p class="posti">{{ partecipanti|length }} / {{ tavolo.posti_totali }} posti occupati{% if eta_media %} · Range {{ range_eta[0] }}-{{ range_eta[1] }}, età media ~{{ eta_media }}{% endif %}</p>
+                {% set liberi = tavolo.posti_totali - partecipanti|length %}
+                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0">
+                    {% for p in partecipanti[:8] %}{{ avatar(p.foto_url, p.nome, 'avatar-sm') }}{% endfor %}
+                    {% if partecipanti|length > 8 %}<span class="nota">+{{ partecipanti|length - 8 }}</span>{% endif %}
+                    {% for i in range([liberi, 6]|min if liberi > 0 else 0) %}<span style="width:32px;height:32px;border-radius:50%;border:2px dashed #c8971f;display:inline-block" title="Posto libero"></span>{% endfor %}
+                    <strong style="margin-left:6px">{% if liberi > 0 %}{{ liberi }} {{ 'posto libero' if liberi == 1 else 'posti liberi' }}{% else %}Al completo{% endif %}</strong>
+                </div>
                 {% if interessi_comuni %}<p class="data">✨ Interessi in comune: {{ interessi_comuni|join(', ') }}</p>{% endif %}
                 {% if km_da_te is not none %}<p class="data">📍 {{ km_da_te|string|replace('.', ',') }} km da te</p>{% endif %}
 
