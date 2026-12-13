@@ -28,6 +28,19 @@
             {% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}
         {% endwith %}
 
+        {% set lc = locali_carosello() %}
+        {% if utente_nome and lc %}
+        <h3 class="titolo-sezione">Crea un banchetto</h3>
+        <div style="display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px">
+            {% for l in lc %}
+            <a href="{{ url_for('nuovo_tavolo', locale=l.nome, citta=l.citta, lat=l.lat, lng=l.lng) }}" style="flex:0 0 auto;width:88px;text-align:center;text-decoration:none">
+                <span style="display:block;width:78px;height:78px;border-radius:50%;margin:0 auto 6px;border:2px solid #c8971f;background-color:#0d2a78;background-size:cover;background-position:center;{% if l.foto %}background-image:url('{{ l.foto }}');{% endif %}">{% if not l.foto %}<span style="display:block;line-height:74px;font-size:30px">🍽️</span>{% endif %}</span>
+                <small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ l.nome }}</small>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <div class="toggle-vista"><a class="attivo" href="/">☰ Elenco</a><a href="/mappa">🗺️ Mappa</a><a href="/locali">🍽️ Locali</a><a href="{{ url_for('miei_tavoli') }}">📋 Creati da me</a></div>
         <form class="form-ricerca" method="GET" action="{{ url_for('home') }}">
             <input type="text" name="q" value="{{ q }}" placeholder="Cerca per tema, locale, obiettivo...">

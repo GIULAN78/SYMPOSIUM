@@ -1035,6 +1035,31 @@ def e_iscritto(conn, tavolo_id, utente_id):
     return riga is not None
 
 
+@app.context_processor
+def _carosello_locali():
+    def locali_carosello():
+        try:
+            _c = get_db()
+            righe = esegui(_c, """
+                SELECT l.nome AS nome, t.citta AS citta, t.lat AS lat, t.lng AS lng, t.foto_url AS foto
+                FROM tavoli t JOIN locali l ON l.id = t.locale_id
+                ORDER BY t.data_ora DESC
+                LIMIT 300
+            """).fetchall()
+            _c.close()
+        except Exception:
+            return []
+        gruppi = {}
+        for r in righe:
+            g = gruppi.setdefault(r["nome"], {"nome": r["nome"], "citta": r["citta"] or "", "lat": r["lat"] or None,
+                                              "lng": r["lng"] or None, "foto": r["foto"] or "", "n": 0})
+            g["n"] += 1
+            if not g["foto"] and r["foto"]:
+                g["foto"] = r["foto"]
+        return sorted(gruppi.values(), key=lambda g: -g["n"])[:10]
+    return {"locali_carosello": locali_carosello}
+
+
 @app.route("/")
 def home():
     if "utente_id" not in session and not request.args:
