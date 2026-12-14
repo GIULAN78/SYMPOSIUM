@@ -301,6 +301,25 @@ def init_db():
         )
     """)
     esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS premi_banchetto (
+            id {pk},
+            tavolo_id INTEGER UNIQUE,
+            utente_id INTEGER,
+            importo INTEGER,
+            creato_il TEXT
+        )
+    """)
+    esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS premi_traguardi (
+            id {pk},
+            utente_id INTEGER,
+            chiave TEXT,
+            importo INTEGER,
+            creato_il TEXT,
+            UNIQUE (utente_id, chiave)
+        )
+    """)
+    esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS push_iscrizioni (
             id {pk},
             utente_id INTEGER,
@@ -913,6 +932,136 @@ def stato_relazione(altro_id):
 MOTIVI_SEGNALAZIONE = ("Comportamento inappropriato", "Sicurezza dei minori", "Profilo falso", "Spam", "Altro")
 
 
+PREMIO_SIMPOSIARCA = 30
+PREMIO_EROE = 60
+TRAGUARDI_ORGANIZZATORE = {5: 100, 10: 250}
+TRAGUARDO_CONVITATO = 50
+TRAGUARDO_EROE = 300
+LIMITE_PREMI_SETTIMANA = 4
+
+
+def _accredita_stateri(conn, uid, importo, tipo):
+    if esegui(conn, "SELECT 1 AS ok FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone():
+        esegui(conn, "UPDATE wallet_alx SET saldo = saldo + ? WHERE utente_id = ?", (importo, uid))
+    else:
+        esegui(conn, "INSERT INTO wallet_alx (utente_id, saldo, creato_il) VALUES (?, ?, ?)",
+               (uid, importo, adesso_it().isoformat()))
+    esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
+           (uid, tipo, importo, adesso_it().isoformat()))
+
+
+def _banchetto_riuscito(conn, t):
+    """Concluso da almeno 24 ore, con almeno 3 partecipanti presenti (oltre all'organizzatore),
+    di cui almeno 2 hanno confermato la presenza valutando il locale e almeno 2 non sono habitue'
+    dei banchetti di quell'organizzatore."""
+    try:
+        if datetime.fromisoformat(t["data_ora"]) + timedelta(hours=26) >= adesso_it():
+            return False
+    except (ValueError, TypeError):
+        return False
+    righe = esegui(conn, """
+        SELECT i.utente_id FROM iscrizioni i
+        WHERE i.tavolo_id = ? AND i.utente_id != ?
+          AND NOT EXISTS (SELECT 1 FROM assenze a WHERE a.tavolo_id = i.tavolo_id AND a.utente_id = i.utente_id)
+    """, (t["id"], t["organizzatore_id"])).fetchall()
+    presenti = [r["utente_id"] for r in righe]
+    if len(presenti) < 3:
+        return False
+    confermati = [u for u in presenti if esegui(conn,
+        "SELECT 1 AS ok FROM valutazioni_locale WHERE tavolo_id = ? AND utente_id = ?", (t["id"], u)).fetchone()]
+    if len(confermati) < 2:
+        return False
+    nuovi = 0
+    for u in presenti:
+        prima = esegui(conn, """
+            SELECT COUNT(*) AS n FROM iscrizioni i JOIN tavoli t2 ON t2.id = i.tavolo_id
+            WHERE i.utente_id = ? AND t2.organizzatore_id = ? AND t2.id != ? AND t2.data_ora < ?
+        """, (u, t["organizzatore_id"], t["id"], t["data_ora"])).fetchone()["n"]
+        if int(prima) <= 2:
+            nuovi += 1
+    return nuovi >= 2
+
+
+def assegna_premi(uid):
+    """Assegna in stateri i premi maturati. Ritorna gli stateri accreditati in questa chiamata."""
+    info = info_badge(uid)
+    conn = get_db()
+    totale = 0
+    try:
+        tavoli_miei = esegui(conn, """
+            SELECT id, data_ora, organizzatore_id FROM tavoli
+            WHERE organizzatore_id = ? ORDER BY data_ora
+        """, (uid,)).fetchall()
+        for t in tavoli_miei:
+            if esegui(conn, "SELECT 1 AS ok FROM premi_banchetto WHERE tavolo_id = ?", (t["id"],)).fetchone():
+                continue
+            if not _banchetto_riuscito(conn, t):
+                continue
+            settimana = (adesso_it() - timedelta(days=7)).isoformat()
+            recenti = esegui(conn, "SELECT COUNT(*) AS n FROM premi_banchetto WHERE utente_id = ? AND importo > 0 AND creato_il >= ?",
+                             (uid, settimana)).fetchone()["n"]
+            if int(recenti) >= LIMITE_PREMI_SETTIMANA:
+                break
+            eroe = info["serate"] >= 15 and info["organizzate"] >= 5
+            if eroe:
+                importo = PREMIO_EROE
+            elif info["organizzate"] >= 3:
+                importo = PREMIO_SIMPOSIARCA
+            else:
+                importo = 0
+            esegui(conn, "INSERT INTO premi_banchetto (tavolo_id, utente_id, importo, creato_il) VALUES (?, ?, ?, ?)",
+                   (t["id"], uid, importo, adesso_it().isoformat()))
+            n_riusciti = esegui(conn, "SELECT COUNT(*) AS n FROM premi_banchetto WHERE utente_id = ?", (uid,)).fetchone()["n"]
+            extra = TRAGUARDI_ORGANIZZATORE.get(int(n_riusciti), 0)
+            if extra:
+                esegui(conn, "INSERT INTO premi_traguardi (utente_id, chiave, importo, creato_il) VALUES (?, ?, ?, ?)",
+                       (uid, "org%d" % int(n_riusciti), extra, adesso_it().isoformat()))
+            dovuto = importo + extra
+            if dovuto:
+                _accredita_stateri(conn, uid, dovuto, "premio")
+                totale += dovuto
+        valide = [r for r in esegui(conn, """
+            SELECT t.data_ora FROM iscrizioni i JOIN tavoli t ON t.id = i.tavolo_id
+            WHERE i.utente_id = ?
+              AND NOT EXISTS (SELECT 1 FROM assenze a WHERE a.tavolo_id = t.id AND a.utente_id = i.utente_id)
+              AND (SELECT COUNT(*) FROM iscrizioni x WHERE x.tavolo_id = t.id) >= 4
+        """, (uid,)).fetchall() if e_concluso(r["data_ora"])]
+        organizzate = info["organizzate"]
+        for chiave, ok, importo in (("convitato", len(valide) >= 5, TRAGUARDO_CONVITATO),
+                                    ("eroe", len(valide) >= 15 and organizzate >= 5, TRAGUARDO_EROE)):
+            if not ok:
+                continue
+            if esegui(conn, "SELECT 1 AS ok FROM premi_traguardi WHERE utente_id = ? AND chiave = ?", (uid, chiave)).fetchone():
+                continue
+            esegui(conn, "INSERT INTO premi_traguardi (utente_id, chiave, importo, creato_il) VALUES (?, ?, ?, ?)",
+                   (uid, chiave, importo, adesso_it().isoformat()))
+            _accredita_stateri(conn, uid, importo, "premio")
+            totale += importo
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        totale = 0
+    finally:
+        conn.close()
+    return totale
+
+
+@app.before_request
+def premi_automatici():
+    try:
+        if request.method != "GET" or "utente_id" not in session or request.endpoint not in ("home", "wallet"):
+            return
+        ultimo = session.get("premi_ts")
+        if ultimo and datetime.fromisoformat(ultimo) > adesso_it() - timedelta(minutes=30):
+            return
+        session["premi_ts"] = adesso_it().isoformat()
+        n = assegna_premi(session["utente_id"])
+        if n:
+            flash("🏆 Hai ricevuto %d stateri di premio per i tuoi banchetti!" % n)
+    except Exception:
+        pass
+
+
 def info_badge(utente_id):
     conn = get_db()
     righe = esegui(conn, """
@@ -924,6 +1073,7 @@ def info_badge(utente_id):
     """, (utente_id, utente_id)).fetchall()
     n_val = esegui(conn, "SELECT COUNT(*) AS n FROM valutazioni_locale WHERE utente_id = ?",
                    (utente_id,)).fetchone()["n"]
+    n_ass = esegui(conn, "SELECT COUNT(*) AS n FROM assenze WHERE utente_id = ?", (utente_id,)).fetchone()["n"]
     conn.close()
 
     chiuse = [r for r in righe if e_concluso(r["data_ora"])]
@@ -933,6 +1083,8 @@ def info_badge(utente_id):
     punti = partecipate * 10 + organizzate * 25 + int(n_val) * 5
 
     badge = []
+    if serate >= 5 and int(n_ass) == 0:
+        badge.append({"nome": "Affidabile", "classe": "tablerplus", "icona": "🟢"})
     if serate < 1:
         badge.append({"nome": "Ospite", "classe": "ospite", "icona": "⚪"})
     if serate >= 5:
@@ -958,6 +1110,7 @@ def info_badge(utente_id):
     return {
         "punti": punti,
         "serate": serate,
+        "organizzate": organizzate,
         "badge": badge,
         "badge_principale": principale,
         "prossimi_badge": prossimi,
