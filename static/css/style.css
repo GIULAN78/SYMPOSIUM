@@ -1890,3 +1890,17 @@ html[data-tema="scuro"] /* Portafoglio ALX */
 .card-tavolo .link-dettaglio, .scheda .link-dettaglio { color: #0d2a78; font-weight: 600; }
 html[data-tema="scuro"] .card-tavolo .link-dettaglio, html[data-tema="scuro"] .scheda .link-dettaglio { color: #ffd84d; }
 .nota-errore { color: #fffdf6; font-size: 1.05rem; margin-left: 0; }
+
+
+/* === Filtri home ordinati e pulsante + centrato === */
+.form-ricerca { gap: 0.6rem; }
+.form-ricerca input[type="text"], .form-ricerca .select-tipo { flex: 1 1 220px; min-width: 0; }
+.form-ricerca input[type="checkbox"], .form-ricerca input[type="radio"] { flex: none; width: auto; padding: 0; margin: 0; background: none; border: 0; accent-color: #c8971f; }
+.form-ricerca input[type="range"] { flex: none; padding: 0; border: 0; background: none; }
+.form-ricerca input[type="date"] { flex: 0 1 auto; min-width: 0; padding: 0.35rem; }
+.form-ricerca .filtro { flex: 0 0 auto; white-space: nowrap; padding: 0.3rem 0.75rem; border: 1px solid #c8971f; border-radius: 16px; }
+.form-ricerca .btn-iscriviti { flex: 0 0 auto; }
+#fab-crea { font-size: 0 !important; }
+#fab-crea::before, #fab-crea::after { content: ""; position: absolute; left: 50%; top: 50%; background: currentColor; border-radius: 3px; transform: translate(-50%, -50%); }
+#fab-crea::before { width: 24px; height: 5px; }
+#fab-crea::after { width: 5px; height: 24px; }

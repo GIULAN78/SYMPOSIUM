@@ -134,15 +134,18 @@
     nav.forEach(function (b) {
         b.addEventListener("click", function () {
             var el = document.getElementById(b.getAttribute("data-g"));
-            if (el) { box.scrollTo({ top: el.offsetTop, behavior: "smooth" }); }
+            if (el) { forzato = Array.prototype.indexOf.call(nav, b); box.scrollTo({ top: el.offsetTop, behavior: "smooth" }); attivo(); }
         });
     });
+    ["wheel", "touchstart", "mousedown"].forEach(function (ev) { box.addEventListener(ev, function () { forzato = null; }, { passive: true }); });
+    var forzato = null;
     function attivo() {
         var cur = 0;
         nav.forEach(function (b, i) {
             var el = document.getElementById(b.getAttribute("data-g"));
             if (el && el.offsetTop <= box.scrollTop + 12) { cur = i; }
         });
+        if (forzato !== null) { cur = forzato; } else if (box.scrollTop > 0 && box.scrollHeight > box.clientHeight + 4 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2) { cur = nav.length - 1; }
         nav.forEach(function (b, i) { b.classList.toggle("att", i === cur); });
     }
     box.addEventListener("scroll", attivo);
