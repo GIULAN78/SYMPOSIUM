@@ -30,6 +30,11 @@
             .sel-tip-nav button.att{background:#ffd04d;color:#111}
             .sel-tip-scroll{position:relative;flex:1;overflow-y:auto;padding-right:4px}
             .sel-tip-scroll h4{margin:10px 0 6px}
+            .sel-tip-scroll,.sel-tip-nav{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#c8971f #0d2a78}
+            .sel-tip-scroll::-webkit-scrollbar,.sel-tip-nav::-webkit-scrollbar{width:9px}
+            .sel-tip-scroll::-webkit-scrollbar-track,.sel-tip-nav::-webkit-scrollbar-track{background:#0d2a78;border-radius:6px}
+            .sel-tip-scroll::-webkit-scrollbar-thumb,.sel-tip-nav::-webkit-scrollbar-thumb{background:#ffd04d;border-radius:6px;border:1px solid #c8971f}
+            .sel-tip-nav{flex-basis:96px;padding-right:2px}
             .sel-tip-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
             .sel-tip-card{display:flex;flex-direction:column;border-radius:12px;border:3px solid transparent;background:#fffdf6;cursor:pointer;padding:0;overflow:hidden;text-align:left;box-shadow:0 1px 4px rgba(0,0,0,.3)}
             .sel-tip-img{display:block;width:100%;aspect-ratio:16/10;background-color:#0d2a78;background-size:cover;background-position:center}
