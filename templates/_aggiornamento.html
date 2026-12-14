@@ -1,0 +1,33 @@
+<div id="agg" style="display:none;position:sticky;top:0;z-index:60;background:#fffdf6;color:#0d2a78;border:3px solid #ffd04d;border-radius:14px;padding:10px 14px;margin:8px 0;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);">
+    <div style="margin-bottom:8px;">🆕 È disponibile una nuova versione di Symposium!</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <a id="agg-vai" class="btn-nuovo" href="{{ store }}" target="_blank" rel="noopener">Aggiorna su Play Store</a>
+        <a id="agg-dopo" href="#" style="color:#0d2a78;font-size:.85rem;">Più tardi</a>
+    </div>
+</div>
+<script>
+(function () {
+    var box = document.getElementById("agg");
+    if (!box) { return; }
+    var v = {{ versione|tojson }};
+    var chiave = "symAggV";
+    var forza = location.search.indexOf("aggiornamento=1") > -1;
+    try {
+        if (document.referrer.indexOf("android-app://") === 0) { localStorage.setItem("symTwa", "1"); }
+    } catch (e) {}
+    var inApp = false, fatto = false, rimandato = false;
+    try { inApp = localStorage.getItem("symTwa") === "1"; } catch (e) {}
+    try { fatto = localStorage.getItem(chiave) === v; } catch (e) {}
+    try { rimandato = sessionStorage.getItem(chiave) === v; } catch (e) {}
+    if (forza || (inApp && !fatto && !rimandato)) { box.style.display = "block"; }
+    document.getElementById("agg-vai").addEventListener("click", function () {
+        try { localStorage.setItem(chiave, v); } catch (e) {}
+        box.style.display = "none";
+    });
+    document.getElementById("agg-dopo").addEventListener("click", function (ev) {
+        ev.preventDefault();
+        try { sessionStorage.setItem(chiave, v); } catch (e) {}
+        box.style.display = "none";
+    });
+})();
+</script>

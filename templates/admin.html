@@ -227,6 +227,18 @@
                 </form>
             </div>
         </div>
+        <div class="card-tavolo">
+            <div class="corpo-card">
+                <h2>🆕 Avviso nuova versione dell'app</h2>
+                <p class="nota">Dopo aver pubblicato un aggiornamento sul Play Store, scrivi qui il nuovo numero di versione: chi usa l'app dal telefono vedrà un banner con il pulsante che apre il Play Store. Aggiungi <strong>?aggiornamento=1</strong> all'indirizzo di una pagina per vedere l'anteprima.</p>
+                <p class="nota">Stato: {% if agg_versione() %}<strong>attivo</strong> (versione {{ agg_versione() }}){% else %}<strong>spento</strong>{% endif %}</p>
+                <form class="form-tavolo form-nobordo" method="POST" action="{{ url_for('admin_aggiornamento') }}">
+                    <input type="text" name="versione" maxlength="20" placeholder="Nuova versione, ad esempio 1.0.1">
+                    <button type="submit" name="azione" value="attiva" class="btn-nuovo">Attiva il banner</button>
+                    <button type="submit" name="azione" value="spegni" class="btn-nuovo">Spegni il banner</button>
+                </form>
+            </div>
+        </div>
     </main>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
 </body>

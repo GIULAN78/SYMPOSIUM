@@ -5204,6 +5204,74 @@ def admin_alx():
     return redirect(url_for("admin"))
 
 
+AGG_URL_PREDEFINITO = "https://play.google.com/store/apps/details?id=app.symposiumapp.twa"
+_agg_cache = {"v": "", "ts": 0}
+
+
+def versione_aggiornamento():
+    import time
+    if time.time() - _agg_cache["ts"] < 60:
+        return _agg_cache["v"]
+    try:
+        conn = get_db()
+        v = leggi_impostazione(conn, "aggiornamento_app").strip()
+        conn.close()
+    except Exception:
+        v = ""
+    _agg_cache["v"] = v
+    _agg_cache["ts"] = time.time()
+    return v
+
+
+@app.context_processor
+def _agg_ctx():
+    return {"agg_versione": versione_aggiornamento}
+
+
+@app.after_request
+def banner_aggiornamento(risposta):
+    try:
+        if (
+            risposta.status_code != 200
+            or risposta.mimetype != "text/html"
+            or request.endpoint in (None, "static", "service_worker")
+        ):
+            return risposta
+        v = versione_aggiornamento()
+        if not v:
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if "<main>" not in testo:
+            return risposta
+        store = os.environ.get("PLAYSTORE_URL", "").strip() or AGG_URL_PREDEFINITO
+        html = render_template("_aggiornamento.html", versione=v, store=store)
+        risposta.set_data(testo.replace("<main>", "<main>" + html, 1))
+    except Exception:
+        pass
+    return risposta
+
+
+@app.route("/admin/aggiornamento", methods=["POST"])
+@solo_admin
+def admin_aggiornamento():
+    conn = get_db()
+    if request.form.get("azione") == "attiva":
+        v = request.form.get("versione", "").strip()[:20]
+        if not v:
+            conn.close()
+            flash("Scrivi il numero della nuova versione (ad esempio 1.0.1).")
+            return redirect(url_for("admin"))
+        scrivi_impostazione(conn, "aggiornamento_app", v)
+        flash("Banner di aggiornamento attivato per la versione %s." % v)
+    else:
+        scrivi_impostazione(conn, "aggiornamento_app", "")
+        flash("Banner di aggiornamento disattivato.")
+    conn.commit()
+    conn.close()
+    _agg_cache["ts"] = 0
+    return redirect(url_for("admin"))
+
+
 def _ospiti_info(tavolo_id):
     uid = session.get("utente_id")
     vuoto = {"lista": [], "mio": None, "puo": False}
