@@ -1904,3 +1904,8 @@ html[data-tema="scuro"] .card-tavolo .link-dettaglio, html[data-tema="scuro"] .s
 #fab-crea::before, #fab-crea::after { content: ""; position: absolute; left: 50%; top: 50%; background: currentColor; border-radius: 3px; transform: translate(-50%, -50%); }
 #fab-crea::before { width: 24px; height: 5px; }
 #fab-crea::after { width: 5px; height: 24px; }
+
+/* === Filtro date: a capo ordinato sul telefono === */
+.form-ricerca .filtro[style*="width:100%"] { white-space: normal; border-radius: 14px; }
+.form-ricerca .filtro[style*="width:100%"] input[type="date"] { display: inline-block; width: 44%; min-width: 130px; max-width: 100%; margin: 3px 0; }
+.form-ricerca .filtro { max-width: 100%; }
