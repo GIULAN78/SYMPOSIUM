@@ -934,6 +934,8 @@ MOTIVI_SEGNALAZIONE = ("Comportamento inappropriato", "Sicurezza dei minori", "P
 
 PREMIO_SIMPOSIARCA = 30
 PREMIO_EROE = 60
+PREMIO_SEMIDIVINITA = 90
+TRAGUARDO_SEMIDIVINITA = 500
 TRAGUARDI_ORGANIZZATORE = {5: 100, 10: 250}
 TRAGUARDO_CONVITATO = 50
 TRAGUARDO_EROE = 300
@@ -1003,7 +1005,10 @@ def assegna_premi(uid):
             if int(recenti) >= LIMITE_PREMI_SETTIMANA:
                 break
             eroe = info["serate"] >= 15 and info["organizzate"] >= 5
-            if eroe:
+            semi = info["serate"] >= 30 and info["organizzate"] >= 10 and info["assenze"] == 0
+            if semi:
+                importo = PREMIO_SEMIDIVINITA
+            elif eroe:
                 importo = PREMIO_EROE
             elif info["organizzate"] >= 3:
                 importo = PREMIO_SIMPOSIARCA
@@ -1028,7 +1033,8 @@ def assegna_premi(uid):
         """, (uid,)).fetchall() if e_concluso(r["data_ora"])]
         organizzate = info["organizzate"]
         for chiave, ok, importo in (("convitato", len(valide) >= 5, TRAGUARDO_CONVITATO),
-                                    ("eroe", len(valide) >= 15 and organizzate >= 5, TRAGUARDO_EROE)):
+                                    ("eroe", len(valide) >= 15 and organizzate >= 5, TRAGUARDO_EROE),
+                                    ("semidivinita", len(valide) >= 30 and organizzate >= 10 and info["assenze"] == 0, TRAGUARDO_SEMIDIVINITA)):
             if not ok:
                 continue
             if esegui(conn, "SELECT 1 AS ok FROM premi_traguardi WHERE utente_id = ? AND chiave = ?", (uid, chiave)).fetchone():
@@ -1095,6 +1101,8 @@ def info_badge(utente_id):
         badge.append({"nome": "Simposiarca", "classe": "manager", "icona": "🟣"})
     if serate >= 15 and organizzate >= 5:
         badge.append({"nome": "Eroe", "classe": "eroe", "icona": "🔱"})
+    if serate >= 30 and organizzate >= 10 and int(n_ass) == 0:
+        badge.append({"nome": "Semidivinità", "classe": "eroe", "icona": "🌟"})
 
     prossimi = []
     if serate < 1:
@@ -1106,11 +1114,15 @@ def info_badge(utente_id):
     if serate >= 5 and not (serate >= 15 and organizzate >= 5):
         prossimi.append(f"Per il grado di Eroe servono ancora {max(0, 15 - serate)} serate e {max(0, 5 - organizzate)} serate organizzate")
 
+    if serate >= 15 and organizzate >= 5 and not (serate >= 30 and organizzate >= 10 and int(n_ass) == 0):
+        prossimi.append(f"Per il grado di Semidivinità servono 30 serate, 10 organizzate e nessuna assenza (ora {serate} serate, {organizzate} organizzate)")
+
     principale = badge[-1] if badge else None
     return {
         "punti": punti,
         "serate": serate,
         "organizzate": organizzate,
+        "assenze": int(n_ass),
         "badge": badge,
         "badge_principale": principale,
         "prossimi_badge": prossimi,
@@ -5447,7 +5459,9 @@ def _classifica_dati(conn, giorni=None):
             continue
         serate = st["part"] + st["org"]
         punti = st["part"] * 10 + st["org"] * 25 + nval.get(uid, 0) * 5
-        if serate >= 15 and st["org"] >= 5:
+        if serate >= 30 and st["org"] >= 10 and ass.get(uid, 0) == 0:
+            grado = "🌟 Semidivinità"
+        elif serate >= 15 and st["org"] >= 5:
             grado = "🔱 Eroe"
         elif st["org"] >= 3:
             grado = "🟣 Simposiarca"
