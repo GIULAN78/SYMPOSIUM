@@ -7311,6 +7311,7 @@ def profilo_utente(utente_id):
         partecipato=partecipato,
         assenze=assenze,
         affidabilita=affidabilita(assenze, partecipato),
+        affidabilita_pct=(max(0, round(100 * (partecipato - assenze) / partecipato)) if partecipato else None),
         compat_label=compat_label,
         mio=(session.get("utente_id") == utente_id),
         **stato_relazione(utente_id),

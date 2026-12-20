@@ -30,7 +30,7 @@
                     {% set px = profilo_extra(u.id) %}{% if px.nascita %}<p class="nota">🎂 Nato/a il {{ px.nascita }}</p>{% endif %}
                     {% if px.segno or px.instagram or px.archetipo %}<p class="nota">{% if px.archetipo %}{{ px.archetipo }}{% endif %}{% if px.segno %}{% if px.archetipo %} · {% endif %}{{ px.segno }}{% endif %}{% if px.instagram %}{% if px.archetipo or px.segno %} · {% endif %}<a href="https://instagram.com/{{ px.instagram }}" target="_blank" rel="noopener nofollow">Instagram @{{ px.instagram }}</a>{% endif %}</p>{% endif %}
                     {% if affidabilita %}
-                    <p><span class="badge {% if affidabilita == 'Alta affidabilità' %}badge-conf{% elif affidabilita == 'Affidabilità bassa' %}badge-ass{% endif %}">{{ affidabilita }}</span></p>
+                    <p><span class="badge {% if affidabilita == 'Alta affidabilità' %}badge-conf{% elif affidabilita == 'Affidabilità bassa' %}badge-ass{% endif %}">{{ affidabilita }}{% if affidabilita_pct is not none %} · {{ affidabilita_pct }}%{% endif %}</span></p>
                     {% endif %}
                     {% if compat_label %}
                     <p><span class="badge badge-grad">🤝 {{ compat_label }}</span></p>
