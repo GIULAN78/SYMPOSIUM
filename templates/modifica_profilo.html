@@ -49,7 +49,7 @@
             <textarea id="bio" name="bio" rows="4">{{ u.bio or '' }}</textarea>
             <label>I miei archetipi a tavola (facoltativo, fino a 2)</label>
             <div class="gruppo-fasce">
-                {% for slug, nome in ARCHETIPI %}<label class="pill-fascia"><input type="checkbox" name="archetipo" value="{{ slug }}" {% if slug in (u.archetipo or '').split(',') %}checked{% endif %}> {{ nome }}</label>{% endfor %}
+                {% for slug, nome in ARCHETIPI %}<label class="pill-fascia"><input type="checkbox" name="archetipo" value="{{ slug }}" {% if slug in (u.archetipo or '').split(',') %}checked{% endif %}> {{ archetipo_label(slug, u.genere) or nome }}</label>{% endfor %}
             </div>
             <label for="instagram">Instagram (facoltativo, solo il nome utente)</label>
             <input type="text" id="instagram" name="instagram" maxlength="30" value="{{ u.instagram or '' }}" placeholder="nomeutente">

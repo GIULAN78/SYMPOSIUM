@@ -6132,6 +6132,24 @@ ARCHETIPI += [x for x in [
     ("lupo", "🐺 Il Lupo Solitario"), ("eremita", "🏕️ L'Eremita"), ("satiro", "🐐 Il Satiro Danzante"),
     ("eterea", "✨ L'Eterea"), ("matrona", "🏺 La Matrona"), ("vestale", "🪔 La Vestale"), ("danzatrice", "💃 La Danzatrice"),
 ] if x[0] not in dict(ARCHETIPI)]
+MUSE = [
+    ("calliope", "🪶", "Calliope"), ("clio", "📚", "Clio"), ("erato", "💌", "Erato"),
+    ("euterpe", "🎵", "Euterpe"), ("melpomene", "🎭", "Melpomene"), ("polimnia", "🕊️", "Polimnia"),
+    ("talia", "🃏", "Talia"), ("tersicore", "🩰", "Tersicore"), ("urania", "🔭", "Urania"),
+]
+ARCHETIPI += [x for x in [("artista", "🎨 L'Artista")] if x[0] not in dict(ARCHETIPI)]
+ARCHETIPI += [("musa_" + k, em + " Devoto/a a " + nome) for k, em, nome in MUSE if ("musa_" + k) not in dict(ARCHETIPI)]
+
+
+def archetipo_label(slug, genere=None):
+    for k, em, nome in MUSE:
+        if slug == "musa_" + k:
+            pref = "Figlia di" if genere == "donna" else ("Figlio di" if genere == "uomo" else "Devoto/a a")
+            return em + " " + pref + " " + nome
+    return dict(ARCHETIPI).get(slug)
+
+
+app.jinja_env.globals["archetipo_label"] = archetipo_label
 app.jinja_env.globals["ARCHETIPI"] = ARCHETIPI
 
 
@@ -6158,7 +6176,7 @@ def _profilo_extra(uid):
     vuoto = {"segno": None, "instagram": None, "archetipo": None, "nascita": None}
     try:
         conn = get_db()
-        r = esegui(conn, "SELECT data_nascita, instagram, archetipo, mostra_segno, mostra_nascita FROM utenti WHERE id = ?", (uid,)).fetchone()
+        r = esegui(conn, "SELECT data_nascita, instagram, archetipo, genere, mostra_segno, mostra_nascita FROM utenti WHERE id = ?", (uid,)).fetchone()
         conn.close()
         if not r:
             return vuoto
@@ -6173,7 +6191,7 @@ def _profilo_extra(uid):
             "nascita": nascita,
             "segno": _segno(r["data_nascita"]) if r["mostra_segno"] else None,
             "instagram": (r["instagram"] or "").strip() or None,
-            "archetipo": " · ".join(etichette[x] for x in (r["archetipo"] or "").split(",") if x in etichette) or None,
+            "archetipo": " · ".join(archetipo_label(x, r["genere"]) for x in (r["archetipo"] or "").split(",") if x in etichette) or None,
         }
     except Exception:
         return vuoto
