@@ -6128,6 +6128,10 @@ ARCHETIPI = [
     ("saggio", "🕯️ Il Saggio"), ("stoico", "🗿 Lo Stoico"), ("epicureo", "🍷 L'Epicureo"),
     ("lupo", "🐺 Il Lupo Solitario"), ("eremita", "🏕️ L'Eremita"), ("satiro", "🐐 Il Satiro Danzante"),
 ]
+ARCHETIPI += [x for x in [
+    ("lupo", "🐺 Il Lupo Solitario"), ("eremita", "🏕️ L'Eremita"), ("satiro", "🐐 Il Satiro Danzante"),
+    ("eterea", "✨ L'Eterea"), ("matrona", "🏺 La Matrona"), ("vestale", "🪔 La Vestale"), ("danzatrice", "💃 La Danzatrice"),
+] if x[0] not in dict(ARCHETIPI)]
 app.jinja_env.globals["ARCHETIPI"] = ARCHETIPI
 
 
