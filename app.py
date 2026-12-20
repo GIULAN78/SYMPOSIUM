@@ -214,6 +214,7 @@ def init_db():
     aggiungi_colonna(conn, "utenti", "ultimo_bonus", "TEXT")
     aggiungi_colonna(conn, "utenti", "streak_bonus", "INTEGER")
     aggiungi_colonna(conn, "utenti", "google_id", "TEXT")
+    aggiungi_colonna(conn, "utenti", "invitato_da", "INTEGER")
     aggiungi_colonna(conn, "utenti", "facebook_id", "TEXT")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS login_tentativi (
@@ -317,6 +318,15 @@ def init_db():
             importo INTEGER,
             creato_il TEXT,
             UNIQUE (utente_id, chiave)
+        )
+    """)
+    esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS premi_inviti (
+            id {pk},
+            invitato_id INTEGER UNIQUE,
+            invitante_id INTEGER,
+            importo INTEGER,
+            creato_il TEXT
         )
     """)
     esegui(conn, f"""
@@ -950,6 +960,8 @@ TRAGUARDI_ORGANIZZATORE = {5: 100, 10: 250}
 TRAGUARDO_CONVITATO = 50
 TRAGUARDO_EROE = 300
 LIMITE_PREMI_SETTIMANA = 4
+PREMIO_INVITO = 50
+LIMITE_INVITI_MESE = 5
 
 
 def _accredita_stateri(conn, uid, importo, tipo):
@@ -992,6 +1004,49 @@ def _banchetto_riuscito(conn, t):
         if int(prima) <= 2:
             nuovi += 1
     return nuovi >= 2
+
+
+def _premio_invito(conn, invitato, invitante):
+    # Premia invitante e invitato dopo il primo banchetto concluso dell'invitato.
+    if not invitante or invitato == invitante:
+        return False
+    if esegui(conn, "SELECT 1 AS ok FROM premi_inviti WHERE invitato_id = ?", (invitato,)).fetchone():
+        return False
+    a = esegui(conn, "SELECT email_verificata, foto_url FROM utenti WHERE id = ?", (invitato,)).fetchone()
+    b = esegui(conn, "SELECT id FROM utenti WHERE id = ?", (invitante,)).fetchone()
+    if not a or not b or not a["email_verificata"] or not (a["foto_url"] or "").strip():
+        return False
+    mese = (adesso_it() - timedelta(days=30)).isoformat()
+    recenti = esegui(conn, "SELECT COUNT(*) AS n FROM premi_inviti WHERE invitante_id = ? AND creato_il >= ?",
+                     (invitante, mese)).fetchone()["n"]
+    if int(recenti) >= LIMITE_INVITI_MESE:
+        return False
+    righe = esegui(conn, """
+        SELECT t.data_ora FROM iscrizioni i JOIN tavoli t ON t.id = i.tavolo_id
+        WHERE i.utente_id = ?
+          AND NOT EXISTS (SELECT 1 FROM assenze a WHERE a.tavolo_id = t.id AND a.utente_id = i.utente_id)
+          AND (SELECT COUNT(*) FROM iscrizioni x WHERE x.tavolo_id = t.id) >= 3
+    """, (invitato,)).fetchall()
+    ok = False
+    for r in righe:
+        try:
+            if datetime.fromisoformat(r["data_ora"]) + timedelta(hours=26) < adesso_it():
+                ok = True
+                break
+        except (ValueError, TypeError):
+            continue
+    if not ok:
+        return False
+    esegui(conn, "INSERT INTO premi_inviti (invitato_id, invitante_id, importo, creato_il) VALUES (?, ?, ?, ?)",
+           (invitato, invitante, PREMIO_INVITO, adesso_it().isoformat()))
+    _accredita_stateri(conn, invitato, PREMIO_INVITO, "invito")
+    _accredita_stateri(conn, invitante, PREMIO_INVITO, "invito")
+    notifica(conn, invitato, "invito", "Invito amico",
+             "Hai ricevuto %d stateri: il tuo primo banchetto è andato a buon fine." % PREMIO_INVITO, url_for("wallet"))
+    notifica(conn, invitante, "invito", "Invito amico",
+             "Hai ricevuto %d stateri: un amico che hai invitato ha partecipato al suo primo banchetto." % PREMIO_INVITO,
+             url_for("wallet"))
+    return True
 
 
 def assegna_premi(uid):
@@ -1053,6 +1108,12 @@ def assegna_premi(uid):
                    (uid, chiave, importo, adesso_it().isoformat()))
             _accredita_stateri(conn, uid, importo, "premio")
             totale += importo
+        mio = esegui(conn, "SELECT invitato_da FROM utenti WHERE id = ?", (uid,)).fetchone()
+        if mio and mio["invitato_da"] and _premio_invito(conn, uid, mio["invitato_da"]):
+            totale += PREMIO_INVITO
+        for inv in esegui(conn, "SELECT id FROM utenti WHERE invitato_da = ?", (uid,)).fetchall():
+            if _premio_invito(conn, inv["id"], uid):
+                totale += PREMIO_INVITO
         conn.commit()
     except Exception:
         conn.rollback()
@@ -6519,6 +6580,9 @@ def chat_invia(tavolo_id):
 
 @app.route("/registrati", methods=["GET", "POST"])
 def registrati():
+    _inv = request.args.get("invito", "")
+    if _inv.isdigit():
+        session["invito_da"] = int(_inv)
     if request.method == "POST":
         nome = request.form["nome"].strip()
         email = request.form["email"].strip().lower()
@@ -6550,6 +6614,9 @@ def registrati():
             session["utente_id"] = nuovo_id
             session["utente_nome"] = nome
             esegui(conn, "UPDATE utenti SET termini_il = ? WHERE id = ?", (adesso_it().isoformat(), nuovo_id))
+            _ref = session.pop("invito_da", None)
+            if _ref and _ref != nuovo_id and utente_per_id(conn, _ref):
+                esegui(conn, "UPDATE utenti SET invitato_da = ? WHERE id = ?", (_ref, nuovo_id))
             conn.commit()
             try:
                 _invia_verifica(conn, nuovo_id, nome, email)
