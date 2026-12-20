@@ -5430,6 +5430,26 @@ def banner_aggiornamento(risposta):
     return risposta
 
 
+@app.after_request
+def banner_notifiche(risposta):
+    try:
+        if (
+            risposta.status_code != 200
+            or risposta.mimetype != "text/html"
+            or request.endpoint != "home"
+            or not session.get("utente_id")
+        ):
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if "<main>" not in testo:
+            return risposta
+        html = render_template("_notifiche_banner.html")
+        risposta.set_data(testo.replace("<main>", "<main>" + html, 1))
+    except Exception:
+        pass
+    return risposta
+
+
 @app.route("/admin/aggiornamento", methods=["POST"])
 @solo_admin
 def admin_aggiornamento():

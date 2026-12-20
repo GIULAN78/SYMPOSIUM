@@ -1,0 +1,44 @@
+<div id="notif-box" style="display:none;position:relative;background:#fffdf6;color:#0d2a78;border:2px solid #c8971f;border-radius:14px;padding:10px 38px 10px 14px;margin:8px 0;font-weight:600;font-size:.95rem;">
+    <button type="button" id="notif-chiudi" aria-label="Chiudi" style="position:absolute;top:6px;right:10px;background:none;border:0;color:#0d2a78;font-size:1.3rem;line-height:1;cursor:pointer;">&times;</button>
+    <div style="margin-bottom:8px;">🔔 Non hai ancora attivato le notifiche? Attivale per non perdere inviti, messaggi e nuovi banchetti.</div>
+    <button type="button" class="btn-piccolo" id="notif-attiva">Attiva le notifiche</button>
+    <span id="notif-esito" style="margin-left:8px;font-size:.85rem;"></span>
+</div>
+<script>
+(function () {
+    var box = document.getElementById("notif-box");
+    if (!box) { return; }
+    var CH = "symNotifRimandata";
+    function chiaveBytes(b64) {
+        var pad = "=".repeat((4 - b64.length % 4) % 4);
+        var raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+        var out = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) { out[i] = raw.charCodeAt(i); }
+        return out;
+    }
+    var supportate = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+    if (!supportate || Notification.permission !== "default") { return; }
+    var rimandata = 0;
+    try { rimandata = parseInt(localStorage.getItem(CH) || "0", 10); } catch (e) {}
+    if (rimandata && Date.now() - rimandata < 7 * 24 * 3600 * 1000) { return; }
+    box.style.display = "block";
+    document.getElementById("notif-chiudi").addEventListener("click", function () {
+        try { localStorage.setItem(CH, String(Date.now())); } catch (e) {}
+        box.style.display = "none";
+    });
+    document.getElementById("notif-attiva").addEventListener("click", async function () {
+        var esito = document.getElementById("notif-esito");
+        try {
+            var perm = await Notification.requestPermission();
+            if (perm !== "granted") { esito.textContent = "Permesso non concesso."; return; }
+            var reg = await navigator.serviceWorker.ready;
+            var k = (await (await fetch("/push/chiave")).json()).chiave;
+            var sub = await reg.pushManager.getSubscription();
+            if (!sub) { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chiaveBytes(k) }); }
+            var r = await fetch("/push/iscrivi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
+            if (r.ok) { esito.textContent = "Notifiche attivate ✓"; setTimeout(function () { box.style.display = "none"; }, 1500); }
+            else { esito.textContent = "Non riuscito, riprova."; }
+        } catch (e) { esito.textContent = "Errore: " + e.message; }
+    });
+})();
+</script>
