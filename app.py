@@ -6125,6 +6125,7 @@ ARCHETIPI = [
     ("filosofo", "🏛️ Il Filosofo"), ("poeta", "📜 Il Poeta"), ("guerriero", "🛡️ Il Guerriero"),
     ("viaggiatore", "⛵ Il Viaggiatore"), ("buongustaio", "🍇 Il Buongustaio"), ("anfitrione", "🔥 L'Anfitrione"),
     ("musicista", "🎶 Il Musicista"), ("stratega", "🦉 Lo Stratega"),
+    ("saggio", "🕯️ Il Saggio"), ("stoico", "🗿 Lo Stoico"), ("epicureo", "🍷 L'Epicureo"),
 ]
 app.jinja_env.globals["ARCHETIPI"] = ARCHETIPI
 
@@ -6167,7 +6168,7 @@ def _profilo_extra(uid):
             "nascita": nascita,
             "segno": _segno(r["data_nascita"]) if r["mostra_segno"] else None,
             "instagram": (r["instagram"] or "").strip() or None,
-            "archetipo": etichette.get(r["archetipo"] or ""),
+            "archetipo": " · ".join(etichette[x] for x in (r["archetipo"] or "").split(",") if x in etichette) or None,
         }
     except Exception:
         return vuoto
@@ -7348,9 +7349,7 @@ def modifica_profilo():
         _ig = request.form.get("instagram", "").strip().lstrip("@")
         if not re.fullmatch(r"[A-Za-z0-9._]{1,30}", _ig or ""):
             _ig = ""
-        _arc = request.form.get("archetipo", "")
-        if _arc not in dict(ARCHETIPI):
-            _arc = ""
+        _arc = ",".join([x for x in request.form.getlist("archetipo") if x in dict(ARCHETIPI)][:2])
         esegui(conn, "UPDATE utenti SET instagram = ?, archetipo = ?, mostra_segno = ?, mostra_nascita = ? WHERE id = ?",
                (_ig, _arc, 1 if request.form.get("mostra_segno") == "1" else 0,
                 1 if request.form.get("mostra_nascita") == "1" else 0, uid))
