@@ -55,6 +55,7 @@
             <label for="instagram">Instagram (facoltativo, solo il nome utente)</label>
             <input type="text" id="instagram" name="instagram" maxlength="30" value="{{ u.instagram or '' }}" placeholder="nomeutente">
             <label class="riga-check"><input type="checkbox" name="mostra_segno" value="1" {% if u.mostra_segno %}checked{% endif %}> Mostra il mio segno zodiacale sul profilo</label>
+            <label class="riga-check"><input type="checkbox" name="mostra_nascita" value="1" {% if u.mostra_nascita %}checked{% endif %}> Mostra la mia data di nascita nel profilo pubblico</label>
 
             {% with valore_interessi = u.interessi or '' %}{% include "_interessi.html" %}{% endwith %}
             <label for="genere">Genere (facoltativo)</label>

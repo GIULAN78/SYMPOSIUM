@@ -242,6 +242,7 @@ def init_db():
     aggiungi_colonna(conn, "utenti", "instagram", "TEXT")
     aggiungi_colonna(conn, "utenti", "archetipo", "TEXT")
     aggiungi_colonna(conn, "utenti", "mostra_segno", "INTEGER")
+    aggiungi_colonna(conn, "utenti", "mostra_nascita", "INTEGER DEFAULT 0")
     aggiungi_colonna(conn, "utenti", "classifica_visibile", "INTEGER")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS match_origine (
@@ -5810,15 +5811,22 @@ def _segno(data_nascita):
 
 
 def _profilo_extra(uid):
-    vuoto = {"segno": None, "instagram": None, "archetipo": None}
+    vuoto = {"segno": None, "instagram": None, "archetipo": None, "nascita": None}
     try:
         conn = get_db()
-        r = esegui(conn, "SELECT data_nascita, instagram, archetipo, mostra_segno FROM utenti WHERE id = ?", (uid,)).fetchone()
+        r = esegui(conn, "SELECT data_nascita, instagram, archetipo, mostra_segno, mostra_nascita FROM utenti WHERE id = ?", (uid,)).fetchone()
         conn.close()
         if not r:
             return vuoto
         etichette = dict(ARCHETIPI)
+        nascita = None
+        if r["mostra_nascita"] and r["data_nascita"]:
+            try:
+                nascita = date.fromisoformat(str(r["data_nascita"])[:10]).strftime("%d/%m/%Y")
+            except ValueError:
+                nascita = None
         return {
+            "nascita": nascita,
             "segno": _segno(r["data_nascita"]) if r["mostra_segno"] else None,
             "instagram": (r["instagram"] or "").strip() or None,
             "archetipo": etichette.get(r["archetipo"] or ""),
@@ -7005,8 +7013,9 @@ def modifica_profilo():
         _arc = request.form.get("archetipo", "")
         if _arc not in dict(ARCHETIPI):
             _arc = ""
-        esegui(conn, "UPDATE utenti SET instagram = ?, archetipo = ?, mostra_segno = ? WHERE id = ?",
-               (_ig, _arc, 1 if request.form.get("mostra_segno") == "1" else 0, uid))
+        esegui(conn, "UPDATE utenti SET instagram = ?, archetipo = ?, mostra_segno = ?, mostra_nascita = ? WHERE id = ?",
+               (_ig, _arc, 1 if request.form.get("mostra_segno") == "1" else 0,
+                1 if request.form.get("mostra_nascita") == "1" else 0, uid))
 
         nuova_foto = salva_foto(request.files.get("foto"), "profili")
         if nuova_foto:
