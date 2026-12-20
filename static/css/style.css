@@ -1927,3 +1927,23 @@ html[data-tema="scuro"] #barra-in-basso{background:#1c1c1e;border-color:#3a3a3d}
 html[data-tema="scuro"] #barra-in-basso .bb-t{color:#ffd84d}
 html[data-tema="scuro"] #barra-in-basso .bb-t.attivo{background:#2f2f33}
 html[data-tema="scuro"] #barra-in-basso .bb-plus{background:#ffd84d;border-color:#ffd84d;color:#111}
+
+
+/* === Home stile Tablo === */
+.riga-titolo{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.link-tutti{color:#ffd04d;font-weight:700;text-decoration:none;white-space:nowrap;font-size:.95rem}
+.filtri-box{margin:.4rem 0 .8rem}
+.filtri-box summary{cursor:pointer;font-weight:700;color:#ffd04d;padding:.4rem 0}
+.hero-appuntamento{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:300px;padding:16px;border-radius:26px;border:2px solid #c8971f;background:#0d2a78 center/cover;overflow:hidden;text-decoration:none;color:#fff;margin:6px 0 18px}
+.hero-vel{position:absolute;inset:0;background:linear-gradient(to top,rgba(5,15,50,.92) 0%,rgba(5,15,50,.35) 55%,rgba(5,15,50,.05) 100%)}
+.hero-appuntamento>span:not(.hero-vel){position:relative}
+.hero-appuntamento>.hero-top{position:absolute;top:16px;left:18px;font-weight:800;letter-spacing:1px;font-size:.95rem;color:#ffd04d}
+.hero-chip{display:inline-block;align-self:flex-start;background:#ffd04d;color:#0d2a78;font-weight:800;padding:6px 12px;border-radius:14px;font-size:.9rem}
+.hero-titolo{font-size:1.7rem;font-weight:800;line-height:1.1;color:#fff}
+.hero-sotto{display:flex;align-items:center;gap:6px;color:#fff;font-weight:700}
+.chips-riga{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px}
+.chip{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:2px solid #c8971f;color:#ffd04d;text-decoration:none;font-weight:700;background:rgba(13,42,120,.55)}
+.chip.attivo{background:#ffd04d;color:#0d2a78}
+html[data-tema="scuro"] .hero-chip{color:#111}
+html[data-tema="scuro"] .chip{background:#1c1c1e}
+html[data-tema="scuro"] .chip.attivo{background:#ffd84d;color:#111}
