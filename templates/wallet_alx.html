@@ -28,15 +28,16 @@
         </div></div>
         <h3 class="titolo-sezione">Ultimi movimenti</h3>
         {% if not movimenti %}<p class="vuoto">Nessun movimento per ora.</p>{% endif %}
-        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco', 'premio': 'Premio banchetti'} %}
+        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco', 'premio': 'Premio banchetti', 'invito': 'Invito amico'} %}
         {% for m in movimenti %}
         <div class="riga-invito"><div class="info-part">
             <strong>{{ nomi.get(m.tipo, m.tipo) }}</strong>
-            <p class="interessi">{{ m.creato_il[:10] }} · {% if m.tipo in ('ricarica', 'rimborso', 'regalo', 'premio') %}+{% else %}−{% endif %}{{ m.importo }} {{ 'statere' if m.importo == 1 else 'stateri' }}</p>
+            <p class="interessi">{{ m.creato_il[:10] }} · {% if m.tipo in ('ricarica', 'rimborso', 'regalo', 'premio', 'invito') %}+{% else %}−{% endif %}{{ m.importo }} {{ 'statere' if m.importo == 1 else 'stateri' }}</p>
         </div></div>
         {% endfor %}
         {% endif %}
         <p class="nota">Rimborsi, premi ed eventuali resti sono accreditati qui in stateri.</p>
+        <p><a class="link-dettaglio" href="{{ url_for('invita_amico') }}">🎁 Invita un amico: {{ 50 }} stateri a testa</a></p>
     </main>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
 </body>

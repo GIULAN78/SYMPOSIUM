@@ -2600,6 +2600,25 @@ def stato_match(altro_id):
     return {"salvato": r is not None, "match": m}
 
 
+@app.route("/invita-amico")
+@login_richiesto
+def invita_amico():
+    uid = session["utente_id"]
+    conn = get_db()
+    base = request.url_root.rstrip("/")
+    if "localhost" not in base and "127.0.0.1" not in base:
+        base = base.replace("http://", "https://")
+    link = base + url_for("registrati") + "?invito=" + str(uid)
+    righe = esegui(conn, """
+        SELECT u.nome AS nome, p.importo AS importo
+        FROM utenti u LEFT JOIN premi_inviti p ON p.invitato_id = u.id
+        WHERE u.invitato_da = ? ORDER BY u.id DESC
+    """, (uid,)).fetchall()
+    conn.close()
+    return render_template("invita_amico.html", link=link, invitati=[dict(r) for r in righe],
+                           premio=PREMIO_INVITO, limite=LIMITE_INVITI_MESE)
+
+
 def _segue_host(altro_id):
     uid = session.get("utente_id")
     if not uid or uid == altro_id:

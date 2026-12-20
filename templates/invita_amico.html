@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invita un amico - Symposium</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0d2a78">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:ital,wght@0,700;1,700&display=swap">
+</head>
+<body>
+    <header>
+        <h1><a class="logo-link" href="{{ url_for('home') }}">Symposium</a></h1>
+    </header>
+    <main>
+        {% with messaggi = get_flashed_messages() %}{% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
+        <h3 class="titolo-sezione">🎁 Invita un amico</h3>
+        <div class="card-tavolo"><div class="corpo-card">
+            <p>Manda questo link a un amico. Quando si registra e partecipa al suo primo banchetto, <strong>{{ premio }} stateri a te e {{ premio }} a lui</strong>.</p>
+            <input type="text" id="link-invito" value="{{ link }}" readonly onclick="this.select()">
+            <p>
+                <button type="button" class="btn-nuovo" id="copia-invito">📋 Copia il link</button>
+                <a class="btn-nuovo" target="_blank" rel="noopener" href="https://wa.me/?text={{ ('Ti invito su Symposium, l\'app per mangiare insieme a persone nuove: ' ~ link)|urlencode }}">💬 Invia su WhatsApp</a>
+            </p>
+            <p class="nota">Il premio arriva dopo almeno 26 ore dalla serata, se l'amico ha confermato l'email, ha la foto nel profilo e il banchetto aveva almeno 3 iscritti. Massimo {{ limite }} premi al mese.</p>
+        </div></div>
+        <h3 class="titolo-sezione">I tuoi inviti</h3>
+        {% if not invitati %}<p class="vuoto">Nessun amico si è ancora registrato con il tuo link.</p>{% endif %}
+        {% for i in invitati %}
+        <div class="riga-invito"><div class="info-part">
+            <strong>{{ i.nome }}</strong>
+            <p class="interessi">{% if i.importo %}✅ Premio ricevuto{% else %}⏳ In attesa del primo banchetto{% endif %}</p>
+        </div></div>
+        {% endfor %}
+        <p><a class="link-dettaglio" href="{{ url_for('wallet') }}">← Portafoglio Stateri</a></p>
+    </main>
+<script>
+(function () {
+    var b = document.getElementById("copia-invito"), i = document.getElementById("link-invito");
+    b.addEventListener("click", function () {
+        function ok() { b.textContent = "✓ Copiato"; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(i.value).then(ok, function () { i.select(); document.execCommand("copy"); ok(); });
+        } else { i.select(); document.execCommand("copy"); ok(); }
+    });
+})();
+</script>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
+</body>
+</html>
