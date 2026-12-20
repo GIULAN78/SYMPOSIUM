@@ -322,6 +322,17 @@ def init_db():
         )
     """)
     esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS unioni_account (
+            id {pk},
+            destino_id INTEGER,
+            origine_id INTEGER,
+            token_hash TEXT,
+            scade_il TEXT,
+            usato INTEGER DEFAULT 0,
+            creato_il TEXT
+        )
+    """)
+    esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS premi_inviti (
             id {pk},
             invitato_id INTEGER UNIQUE,
@@ -2642,6 +2653,215 @@ def stato_match(altro_id):
     return {"salvato": r is not None, "match": m}
 
 
+UNIONE_TABELLE = (
+    ("tavoli", ("organizzatore_id",)), ("cerchi", ("creatore_id",)), ("messaggi", ("utente_id",)),
+    ("iscrizioni", ("utente_id",)), ("richieste", ("utente_id",)), ("assenze", ("utente_id",)),
+    ("preferiti", ("utente_id",)), ("locali_seguiti", ("utente_id",)),
+    ("valutazioni_locale", ("utente_id",)), ("valutazioni_criteri", ("utente_id",)),
+    ("presenze", ("utente_id", "segnalatore_id")), ("compatibilita", ("da_utente", "a_utente")),
+    ("amici", ("utente_id", "amico_id")), ("bloccati", ("utente_id", "bloccato_id")),
+    ("preferiti_utenti", ("utente_id", "salvato_id")), ("host_seguiti", ("utente_id", "host_id")),
+    ("messaggi_privati", ("da_utente", "a_utente")), ("segnalazioni", ("da_utente", "utente_id")),
+    ("notifiche", ("utente_id", "da_utente")), ("feedback_app", ("utente_id",)),
+    ("cerchio_membri", ("utente_id",)), ("cerchio_posti", ("utente_id",)),
+    ("inviti", ("da_id", "a_id")), ("match_origine", ("utente_a", "utente_b")),
+    ("match_scartati", ("utente_id", "scartato_id")), ("modelli_tavolo", ("utente_id",)),
+    ("movimenti_alx", ("utente_id",)), ("ospiti_tavolo", ("utente_id",)),
+    ("premi_banchetto", ("utente_id",)), ("premi_inviti", ("invitato_id", "invitante_id")),
+    ("premi_traguardi", ("utente_id",)), ("promemoria_inviati", ("utente_id",)),
+    ("push_iscrizioni", ("utente_id",)), ("ricordi_tavolo", ("utente_id",)),
+    ("rimborsi_pendenti", ("utente_id",)), ("wallet_alx_mov", ("utente_id",)),
+)
+UNIONE_AUTORIFERIMENTI = (
+    ("amici", "utente_id", "amico_id"), ("bloccati", "utente_id", "bloccato_id"),
+    ("preferiti_utenti", "utente_id", "salvato_id"), ("host_seguiti", "utente_id", "host_id"),
+    ("messaggi_privati", "da_utente", "a_utente"), ("segnalazioni", "da_utente", "utente_id"),
+    ("compatibilita", "da_utente", "a_utente"), ("match_origine", "utente_a", "utente_b"),
+    ("match_scartati", "utente_id", "scartato_id"), ("inviti", "da_id", "a_id"),
+    ("premi_inviti", "invitato_id", "invitante_id"), ("notifiche", "utente_id", "da_utente"),
+)
+
+
+def unisci_account(conn, destino, origine):
+    """Sposta tutto dall'account origine a destino e poi elimina origine."""
+    assert destino != origine
+    esegui(conn, "UPDATE utenti SET id = id WHERE id = ?", (destino,))
+    if tabella_esiste(conn, "messaggi_privati"):
+        esegui(conn, "DELETE FROM messaggi_privati WHERE (da_utente = ? AND a_utente = ?) OR (da_utente = ? AND a_utente = ?)",
+               (origine, destino, destino, origine))
+    n = 0
+    for tab, colonne in UNIONE_TABELLE:
+        if not tabella_esiste(conn, tab):
+            continue
+        for col in colonne:
+            for r in esegui(conn, f"SELECT id FROM {tab} WHERE {col} = ?", (origine,)).fetchall():
+                n += 1
+                nome_sp = f"sp{n}"
+                esegui(conn, f"SAVEPOINT {nome_sp}")
+                try:
+                    esegui(conn, f"UPDATE {tab} SET {col} = ? WHERE id = ?", (destino, r["id"]))
+                    esegui(conn, f"RELEASE SAVEPOINT {nome_sp}")
+                except Exception:
+                    esegui(conn, f"ROLLBACK TO SAVEPOINT {nome_sp}")
+                    esegui(conn, f"RELEASE SAVEPOINT {nome_sp}")
+    for tab, c1, c2 in UNIONE_AUTORIFERIMENTI:
+        if tabella_esiste(conn, tab):
+            esegui(conn, f"DELETE FROM {tab} WHERE {c1} = {c2}")
+    wo = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (origine,)).fetchone()
+    if wo and wo["saldo"]:
+        if not esegui(conn, "SELECT 1 AS ok FROM wallet_alx WHERE utente_id = ?", (destino,)).fetchone():
+            esegui(conn, "INSERT INTO wallet_alx (utente_id, saldo, creato_il) VALUES (?, 0, ?)",
+                   (destino, adesso_it().isoformat()))
+        esegui(conn, "UPDATE wallet_alx SET saldo = saldo + ? WHERE utente_id = ?", (wo["saldo"], destino))
+    esegui(conn, "DELETE FROM wallet_alx WHERE utente_id = ?", (origine,))
+    esegui(conn, "UPDATE utenti SET invitato_da = ? WHERE invitato_da = ?", (destino, origine))
+    d = esegui(conn, "SELECT * FROM utenti WHERE id = ?", (destino,)).fetchone()
+    o = esegui(conn, "SELECT * FROM utenti WHERE id = ?", (origine,)).fetchone()
+    nuovi = {}
+    for campo in ("foto_url", "bio", "citta", "professione", "formazione", "genere", "lingue",
+                  "instagram", "archetipo", "data_nascita"):
+        if not (d[campo] or "").strip() and (o[campo] or "").strip():
+            nuovi[campo] = o[campo]
+    voci = []
+    for x in ((d["interessi"] or "") + "," + (o["interessi"] or "")).split(","):
+        x = x.strip()
+        if x and x not in voci:
+            voci.append(x)
+    if voci:
+        nuovi["interessi"] = ", ".join(voci)
+    if o["email_verificata"] and not d["email_verificata"]:
+        nuovi["email_verificata"] = 1
+    if o["premium"] and not d["premium"]:
+        nuovi["premium"] = 1
+    if (o["premium_fino"] or "") > (d["premium_fino"] or ""):
+        nuovi["premium_fino"] = o["premium_fino"]
+    if o["profilo_verificato"] and not d["profilo_verificato"]:
+        nuovi["profilo_verificato"] = o["profilo_verificato"]
+    if int(o["streak_bonus"] or 0) > int(d["streak_bonus"] or 0):
+        nuovi["streak_bonus"] = o["streak_bonus"]
+    g_id = o["google_id"] if (o["google_id"] and not d["google_id"]) else None
+    f_id = o["facebook_id"] if (o["facebook_id"] and not d["facebook_id"]) else None
+    for tab, colonne in UNIONE_TABELLE:
+        if tabella_esiste(conn, tab):
+            for col in colonne:
+                esegui(conn, f"DELETE FROM {tab} WHERE {col} = ?", (origine,))
+    cancella_utente(conn, origine)
+    if g_id:
+        nuovi["google_id"] = g_id
+    if f_id:
+        nuovi["facebook_id"] = f_id
+    if nuovi:
+        imposta = ", ".join(f"{k} = ?" for k in nuovi)
+        esegui(conn, f"UPDATE utenti SET {imposta} WHERE id = ?", tuple(nuovi.values()) + (destino,))
+
+
+def _link_base():
+    base = request.url_root.rstrip("/")
+    if base.startswith("http://") and "localhost" not in base and "127.0.0.1" not in base:
+        base = "https://" + base[len("http://"):]
+    return base
+
+
+@app.route("/impostazioni/unisci", methods=["GET", "POST"])
+@login_richiesto
+def unisci_account_pagina():
+    import hashlib
+    import secrets
+    uid = session["utente_id"]
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        conn = get_db()
+        io = utente_per_id(conn, uid)
+        altro = None
+        if email and email != (io["email"] or "").lower():
+            altro = esegui(conn, "SELECT id, nome FROM utenti WHERE LOWER(email) = ?", (email,)).fetchone()
+        if altro and altro["id"] != uid:
+            ora = adesso_it()
+            recenti = esegui(conn, "SELECT COUNT(*) AS n FROM unioni_account WHERE destino_id = ? AND creato_il > ?",
+                             (uid, (ora - timedelta(hours=1)).isoformat())).fetchone()["n"]
+            if int(recenti) < 3:
+                token = secrets.token_urlsafe(32)
+                esegui(conn, "INSERT INTO unioni_account (destino_id, origine_id, token_hash, scade_il, usato, creato_il) VALUES (?, ?, ?, ?, 0, ?)",
+                       (uid, altro["id"], hashlib.sha256(token.encode()).hexdigest(),
+                        (ora + timedelta(hours=1)).isoformat(), ora.isoformat()))
+                conn.commit()
+                link = _link_base() + "/unisci/conferma/" + token
+                nome_mio = (io["nome"] or "").replace("<", "").replace(">", "")
+                html = (
+                    '<div style="background:#12286a;padding:28px 14px;font-family:Georgia,serif;">'
+                    '<div style="max-width:520px;margin:0 auto;background:#f6f1e6;border:2px solid #c99a3b;border-radius:14px;padding:24px;color:#12286a;">'
+                    '<h2 style="margin-top:0;letter-spacing:2px;">SYMPOSIUM</h2>'
+                    '<p>Hai chiesto di unire questo account Symposium con l\'account di <b>' + nome_mio + '</b>.</p>'
+                    '<p>Apri il link <b>dopo aver fatto accesso con l\'account di ' + nome_mio + '</b>: i dati di questo account passeranno a quello.</p>'
+                    '<p><a href="' + link + '" style="display:inline-block;background:#12286a;color:#e2c46f;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Conferma l\'unione</a></p>'
+                    '<p style="font-size:13px;">Il link vale un\'ora e si usa una sola volta. Se non sei stato tu, ignora questa email: non succede nulla.</p>'
+                    '</div></div>'
+                )
+                api_alexandria("POST", "/symposium/invia-email",
+                               {"destinatario": email, "oggetto": "Symposium: conferma l'unione dei due account", "html": html},
+                               con_chiave=True)
+        conn.close()
+        flash("Se l'email corrisponde a un altro account Symposium, a quell'indirizzo è arrivato un link di conferma (vale un'ora). Controlla anche la posta indesiderata.")
+        return redirect(url_for("unisci_account_pagina"))
+    conn = get_db()
+    io = utente_per_id(conn, uid)
+    conn.close()
+    return render_template("unisci.html", u=io)
+
+
+def _unione_valida(conn, token):
+    import hashlib
+    r = esegui(conn, "SELECT id, destino_id, origine_id, scade_il, usato FROM unioni_account WHERE token_hash = ?",
+               (hashlib.sha256(token.encode()).hexdigest(),)).fetchone()
+    if not r or r["usato"] or str(r["scade_il"]) < adesso_it().isoformat():
+        return None
+    return r
+
+
+@app.route("/unisci/conferma/<token>", methods=["GET", "POST"])
+def unisci_conferma(token):
+    if not session.get("utente_id"):
+        flash("Accedi con l'account in cui vuoi unire l'altro, poi riapri il link dell'email.")
+        return redirect(url_for("accedi"))
+    uid = session["utente_id"]
+    conn = get_db()
+    r = _unione_valida(conn, token)
+    if not r:
+        conn.close()
+        flash("Il link non è valido o è scaduto. Richiedi di nuovo l'unione dalle Impostazioni.")
+        return redirect(url_for("unisci_account_pagina"))
+    if r["destino_id"] != uid:
+        conn.close()
+        flash("Questo link è per un altro account: accedi con l'account che ha richiesto l'unione e riapri il link.")
+        return redirect(url_for("home"))
+    origine = utente_per_id(conn, r["origine_id"])
+    if not origine or e_admin(conn, origine["id"]) or origine["sospeso"]:
+        conn.close()
+        flash("Questo account non può essere unito.")
+        return redirect(url_for("unisci_account_pagina"))
+    if request.method == "POST":
+        esegui(conn, "UPDATE unioni_account SET usato = 1 WHERE id = ?", (r["id"],))
+        try:
+            unisci_account(conn, uid, origine["id"])
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            conn.close()
+            flash("Non sono riuscito a unire gli account: non è stato cambiato nulla. Riprova più tardi.")
+            return redirect(url_for("unisci_account_pagina"))
+        conn.close()
+        flash("Fatto! I due account sono ora un account solo.")
+        return redirect(url_for("profilo_utente", utente_id=uid))
+    riepilogo = {
+        "banchetti": conta(conn, "tavoli", "organizzatore_id = ?", (origine["id"],)),
+        "iscrizioni": conta(conn, "iscrizioni", "utente_id = ?", (origine["id"],)),
+    }
+    w = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (origine["id"],)).fetchone()
+    riepilogo["stateri"] = int(w["saldo"]) if w and w["saldo"] else 0
+    conn.close()
+    return render_template("unisci_conferma.html", origine=origine, riepilogo=riepilogo, token=token)
+
+
 @app.route("/invita-amico")
 @login_richiesto
 def invita_amico():
@@ -3005,6 +3225,7 @@ PULIZIA_UTENTE = (
     ("feedback_app", "utente_id = ?"),
     ("reset_password", "utente_id = ?"),
     ("iscrizioni", "utente_id = ?"),
+    ("unioni_account", "destino_id = ? OR origine_id = ?"),
 )
 
 
