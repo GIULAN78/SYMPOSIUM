@@ -28,7 +28,7 @@
             {% if immagini.get(t.slug) %}<img class="anteprima-tip" src="{{ immagini[t.slug] }}" alt="{{ t.nome }}">{% else %}<p class="vuoto">Nessuna immagine.</p>{% endif %}
             <form method="POST" action="{{ url_for('admin_tipologie') }}" enctype="multipart/form-data">
                 <input type="hidden" name="slug" value="{{ t.slug }}">
-                <input type="file" name="immagine" accept="image/*" required>
+                <input type="file" name="immagine" required>
                 <button type="submit" class="btn-piccolo">Carica</button>
             </form>
         </div></div>

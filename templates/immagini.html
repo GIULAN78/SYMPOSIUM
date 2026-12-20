@@ -34,7 +34,7 @@
                 {% endif %}
                 <form method="POST" enctype="multipart/form-data" class="form-tavolo form-nobordo">
                     <input type="hidden" name="slot" value="{{ chiave }}">
-                    <input type="file" name="foto" accept="image/*" required>
+                    <input type="file" name="foto" required>
                     <button type="submit" class="btn-nuovo">Carica</button>
                 </form>
                 {% if valori[chiave] %}
