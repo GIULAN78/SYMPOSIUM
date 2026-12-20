@@ -1909,3 +1909,21 @@ html[data-tema="scuro"] .card-tavolo .link-dettaglio, html[data-tema="scuro"] .s
 .form-ricerca .filtro[style*="width:100%"] { white-space: normal; border-radius: 14px; }
 .form-ricerca .filtro[style*="width:100%"] input[type="date"] { display: inline-block; width: 44%; min-width: 130px; max-width: 100%; margin: 3px 0; }
 .form-ricerca .filtro { max-width: 100%; }
+
+
+/* === Barra in basso (stile Tablo) === */
+#barra-in-basso{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(94vw,460px);z-index:60;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#0d2a78;border:2px solid #c8971f;border-radius:36px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#barra-in-basso .bb-t{position:relative;width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;color:#ffd04d;text-decoration:none}
+#barra-in-basso .bb-t svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#barra-in-basso .bb-t.attivo{background:#1a3d9c;color:#fff3b0}
+#barra-in-basso .bb-plus{width:64px;height:56px;border-radius:18px;color:#0d2a78;background:linear-gradient(135deg,#fff3b0 0%,#ffd04d 28%,#c8971f 52%,#ffe27a 74%,#b8860b 100%);border:2px solid #b8860b}
+#barra-in-basso .bb-plus svg{width:30px;height:30px;stroke-width:2.6}
+#barra-in-basso .bb-n{position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d62828;color:#fff;font:700 11px/18px sans-serif;text-align:center}
+body:has(#barra-in-basso){padding-bottom:110px}
+body:has(#barra-in-basso) .campanella,body:has(#barra-in-basso) #fab-crea{display:none !important}
+body:has(#barra-in-basso) #fab-portafoglio{bottom:88px !important;left:12px !important}
+body:has(#barra-in-basso) #cookie-gestisci{bottom:88px !important;left:auto !important;right:12px !important}
+html[data-tema="scuro"] #barra-in-basso{background:#1c1c1e;border-color:#3a3a3d}
+html[data-tema="scuro"] #barra-in-basso .bb-t{color:#ffd84d}
+html[data-tema="scuro"] #barra-in-basso .bb-t.attivo{background:#2f2f33}
+html[data-tema="scuro"] #barra-in-basso .bb-plus{background:#ffd84d;border-color:#ffd84d;color:#111}

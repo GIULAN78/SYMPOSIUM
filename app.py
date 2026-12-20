@@ -4313,6 +4313,62 @@ def pulsante_crea(risposta):
     return risposta
 
 
+ICONE_BARRA = {
+    "cerca": '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    "notifiche": '<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+    "crea": '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    "chat": '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>',
+    "profilo": '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+}
+ESCLUSI_BARRA = {None, "static", "service_worker", "accedi", "registrati", "esci",
+                 "verifica_email_pagina", "reinvia_verifica", "google_accedi"}
+
+
+@app.after_request
+def barra_in_basso(risposta):
+    try:
+        uid = session.get("utente_id")
+        if (not uid or risposta.status_code != 200 or risposta.mimetype != "text/html"
+                or request.endpoint in ESCLUSI_BARRA):
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if "</body>" not in testo or "barra-in-basso" in testo:
+            return risposta
+        conn = get_db()
+        n_not = esegui(conn, "SELECT COUNT(*) AS n FROM notifiche WHERE utente_id = ? AND letta = 0", (uid,)).fetchone()["n"]
+        n_msg = esegui(conn, "SELECT COUNT(*) AS n FROM messaggi_privati WHERE a_utente = ? AND letto = 0", (uid,)).fetchone()["n"]
+        conn.close()
+        ep = request.endpoint
+        mio = ep in ("modifica_profilo", "impostazioni") or (
+            ep == "profilo_utente" and (request.view_args or {}).get("utente_id") == uid)
+        attivo = {
+            "cerca": ep in ("home", "mappa", "locali"),
+            "notifiche": ep == "notifiche",
+            "crea": ep == "nuovo_tavolo",
+            "chat": ep == "elenco_messaggi",
+            "profilo": mio,
+        }
+
+        def tasto(chiave, url, nome, n=0, extra=""):
+            badge = ""
+            if n:
+                badge = '<span class="bb-n">' + (str(n) if n < 100 else "99+") + "</span>"
+            return ('<a class="bb-t' + extra + (" attivo" if attivo[chiave] else "") + '" href="' + url
+                    + '" aria-label="' + nome + '" title="' + nome + '">' + ICONE_BARRA[chiave] + badge + "</a>")
+
+        html = ('<nav id="barra-in-basso">'
+                + tasto("cerca", url_for("home"), "Cerca banchetti")
+                + tasto("notifiche", url_for("notifiche"), "Notifiche", n_not)
+                + tasto("crea", url_for("nuovo_tavolo"), "Crea un banchetto", 0, " bb-plus")
+                + tasto("chat", url_for("elenco_messaggi"), "Chat", n_msg)
+                + tasto("profilo", url_for("profilo_utente", utente_id=uid), "Il tuo profilo")
+                + "</nav>")
+        risposta.set_data(testo.replace("</body>", html + "</body>", 1))
+    except Exception:
+        pass
+    return risposta
+
+
 BONUS_BENVENUTO_ALX = 500
 
 
