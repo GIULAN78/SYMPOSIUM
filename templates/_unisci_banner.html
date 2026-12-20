@@ -1,0 +1,18 @@
+<div id="unisci-box" style="display:none;position:relative;background:#fffdf6;color:#0d2a78;border:2px solid #c8971f;border-radius:14px;padding:10px 38px 10px 14px;margin:8px 0;font-weight:600;font-size:.95rem;">
+    <button type="button" id="unisci-chiudi" aria-label="Chiudi" style="position:absolute;top:6px;right:10px;background:none;border:0;color:#0d2a78;font-size:1.3rem;line-height:1;cursor:pointer;">&times;</button>
+    <div style="margin-bottom:8px;">🔗 Hai due account Symposium (per esempio uno con email e uno con Google)? Unificali in uno solo.</div>
+    <a class="btn-piccolo" href="/impostazioni/unisci">Unifica gli account</a>
+</div>
+<script>
+(function () {
+    var box = document.getElementById("unisci-box");
+    if (!box) { return; }
+    var gia = false;
+    try { gia = localStorage.getItem("symUnisciChiuso") === "1"; } catch (e) {}
+    if (!gia) { box.style.display = "block"; }
+    document.getElementById("unisci-chiudi").addEventListener("click", function () {
+        try { localStorage.setItem("symUnisciChiuso", "1"); } catch (e) {}
+        box.style.display = "none";
+    });
+})();
+</script>

@@ -36,6 +36,14 @@
 
         <div class="card-tavolo">
             <div class="corpo-card">
+                <h2>Hai due account?</h2>
+                <p>Se ti sei registrato una volta con l'email e un'altra con Google, puoi unirli in un account solo.</p>
+                <a class="btn-piccolo" href="{{ url_for('unisci_account_pagina') }}">🔗 Unifica due account</a>
+            </div>
+        </div>
+
+        <div class="card-tavolo">
+            <div class="corpo-card">
                 <h2>Aspetto</h2>
                 <p>Sfondo scuro: fondo nero e scritte gialle.</p>
                 <form method="POST" action="{{ url_for('imposta_tema') }}">

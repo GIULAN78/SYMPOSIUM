@@ -5664,7 +5664,7 @@ def banner_notifiche(risposta):
         testo = risposta.get_data(as_text=True)
         if "<main>" not in testo:
             return risposta
-        html = render_template("_notifiche_banner.html")
+        html = render_template("_notifiche_banner.html") + render_template("_unisci_banner.html")
         risposta.set_data(testo.replace("<main>", "<main>" + html, 1))
     except Exception:
         pass
