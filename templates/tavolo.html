@@ -103,6 +103,7 @@
                     {% if tavolo.voti_locale %}<span class="badge badge-grad">👍 {{ tavolo.voti_pos|percento(tavolo.voti_locale) }}% ({{ tavolo.voti_locale }})</span>{% else %}<span class="nota">Nessuna valutazione</span>{% endif %}
                     {% if prezzo_top %}<span class="badge badge-prezzo">💶 {{ prezzo_top }}</span>{% endif %}
                 </p>
+                {% if tavolo.mood and MOOD_PER_CHIAVE.get(tavolo.mood) %}<p class="nota">Atmosfera: {{ MOOD_PER_CHIAVE[tavolo.mood] }}</p>{% endif %}
                 {% if tavolo.a_casa %}<p class="nota">🏠 Cena in casa privata · {% if indirizzo_visibile %}Indirizzo: <a href="https://www.google.com/maps/search/?api=1&query={{ (indirizzo_visibile ~ ' ' ~ (tavolo.citta or ''))|urlencode }}" target="_blank" rel="noopener">{{ indirizzo_visibile }}</a>{% else %}l'indirizzo preciso lo vedono solo gli iscritti{% endif %}</p>{% endif %}
                 {% if stat_criteri %}
                 <ul class="lista-stat">

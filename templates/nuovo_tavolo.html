@@ -123,6 +123,12 @@
             <label for="posti_totali">Quante persone al massimo?</label>
             <input type="number" id="posti_totali" name="posti_totali" min="2" max="20" value="{{ request.args.get('posti', 8) }}">
 
+            <label for="mood">Atmosfera (facoltativa)</label>
+            <select id="mood" name="mood">
+                <option value="">Nessuna in particolare</option>
+                {% for chiave, etichetta in MOOD_BANCHETTI %}<option value="{{ chiave }}">{{ etichetta }}</option>{% endfor %}
+            </select>
+
             {% if sono_premium %}
             <label class="riga-check"><input type="checkbox" name="esclusivo" value="1"> ⭐ Banchetto degli dei (riservato ai Premium) {% if pag_attivo %}· costa {{ prezzo_dei }} stateri{% else %}· gratis per ora{% endif %}</label>
             {% endif %}

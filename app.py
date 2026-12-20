@@ -566,6 +566,7 @@ def init_db():
     """)
     aggiungi_colonna(conn, "utenti", "premium", "INTEGER DEFAULT 0")
     aggiungi_colonna(conn, "tavoli", "esclusivo", "INTEGER DEFAULT 0")
+    aggiungi_colonna(conn, "tavoli", "mood", "TEXT")
     esegui(conn, "CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT)")
     aggiungi_colonna(conn, "tavoli", "lat", "DOUBLE PRECISION")
     aggiungi_colonna(conn, "tavoli", "lng", "DOUBLE PRECISION")
@@ -1339,6 +1340,7 @@ def home():
     tavoli = esegui(conn, """
         SELECT t.id, t.tema, t.data_ora, t.obiettivo, t.posti_totali, t.citta, t.foto_url,
                t.min_partecipanti, t.eta_min, t.eta_max, t.organizzatore_id, t.lat, t.lng, t.esclusivo, t.su_richiesta, t.tipologia, t.cerchio_id,
+               t.mood, t.a_casa,
                l.nome AS locale_nome,
                u.nome AS organizzatore_nome,
                u.foto_url AS organizzatore_foto,
@@ -1412,6 +1414,45 @@ def home():
                                                     (session["utente_id"],)).fetchall()}
         _cs.close()
         tavoli = [t for t in tavoli if t["id"] in _salvati]
+
+    _luogo = request.args.get("luogo", "")
+    if _luogo == "casa":
+        tavoli = [t for t in tavoli if t["a_casa"]]
+    elif _luogo == "locale":
+        tavoli = [t for t in tavoli if not t["a_casa"]]
+    _mood_sel = [m for m in request.args.getlist("mood") if m in MOOD_PER_CHIAVE]
+    if _mood_sel:
+        tavoli = [t for t in tavoli if t["mood"] in _mood_sel]
+    _fe_sel = [f for f in request.args.getlist("fascia_eta") if f in {x[0] for x in FASCE_ETA_BANCHETTI}]
+    if _fe_sel:
+        def _fascia_ok(t):
+            for ch, _n, a, b in FASCE_ETA_BANCHETTI:
+                if ch not in _fe_sel:
+                    continue
+                if ch == "tutte":
+                    if t["eta_min"] is None and t["eta_max"] is None:
+                        return True
+                    continue
+                lo = t["eta_min"] if t["eta_min"] is not None else 0
+                hi = t["eta_max"] if t["eta_max"] is not None else 120
+                if lo <= b and hi >= a:
+                    return True
+            return False
+        tavoli = [t for t in tavoli if _fascia_ok(t)]
+    if request.args.get("liberi") == "1":
+        tavoli = [t for t in tavoli if t["iscritti"] < t["posti_totali"]]
+    if request.args.get("seguiti") == "1" and session.get("utente_id"):
+        _cg = get_db()
+        _seg = {r["host_id"] for r in esegui(_cg, "SELECT host_id FROM host_seguiti WHERE utente_id = ?",
+                                              (session["utente_id"],)).fetchall()}
+        _cg.close()
+        tavoli = [t for t in tavoli if t["organizzatore_id"] in _seg]
+    if request.args.get("nuovi") == "1":
+        _cn = get_db()
+        _num = {r["organizzatore_id"]: r["n"] for r in esegui(
+            _cn, "SELECT organizzatore_id, COUNT(*) AS n FROM tavoli GROUP BY organizzatore_id").fetchall()}
+        _cn.close()
+        tavoli = [t for t in tavoli if int(_num.get(t["organizzatore_id"], 0)) <= 1]
 
     tavoli = [dict(t) for t in tavoli]
     miei_int = set_interessi((io["interessi"] if io else "") or "")
@@ -6266,7 +6307,7 @@ def dettaglio_tavolo(tavolo_id):
     tavolo = esegui(conn, """
         SELECT t.id, t.tema, t.data_ora, t.obiettivo, t.posti_totali, t.organizzatore_id,
                t.citta, t.descrizione, t.min_partecipanti, t.eta_min, t.eta_max, t.foto_url,
-               t.locale_id, t.lat, t.lng, t.a_casa, t.indirizzo_casa,
+               t.locale_id, t.lat, t.lng, t.a_casa, t.indirizzo_casa, t.mood,
                l.nome AS locale_nome,
                u.nome AS organizzatore_nome,
                u.foto_url AS organizzatore_foto,
@@ -7042,6 +7083,17 @@ NOMI_CASA = [
 ]
 app.jinja_env.globals["NOMI_CASA"] = NOMI_CASA
 
+MOOD_BANCHETTI = [
+    ("party", "🎉 Party lover"), ("relax", "😌 Relax"), ("avventuroso", "🧗 Avventuroso"),
+    ("ricercato", "🥂 Ricercato"), ("easy", "😎 Easy"), ("intimo", "🕯️ Intimo"),
+]
+MOOD_PER_CHIAVE = dict(MOOD_BANCHETTI)
+FASCE_ETA_BANCHETTI = [("u30", "Under 30", 18, 29), ("30-49", "30-49", 30, 49),
+                       ("50", "50+", 50, 120), ("tutte", "Per tutte le età", None, None)]
+app.jinja_env.globals["MOOD_BANCHETTI"] = MOOD_BANCHETTI
+app.jinja_env.globals["MOOD_PER_CHIAVE"] = MOOD_PER_CHIAVE
+app.jinja_env.globals["FASCE_ETA_BANCHETTI"] = FASCE_ETA_BANCHETTI
+
 
 @app.route("/tavolo/nuovo", methods=["GET", "POST"])
 @login_richiesto
@@ -7113,6 +7165,7 @@ def nuovo_tavolo():
             "spesa": spesa, "dopo": request.form.get("dopo_cena", "").strip()[:120],
             "cerchio_id": request.form.get("cerchio_id", ""),
             "su_richiesta": request.form.get("su_richiesta") == "1",
+            "mood": request.form.get("mood") if request.form.get("mood") in MOOD_PER_CHIAVE else "",
             "lat": lat, "lng": lng, "a_casa": a_casa, "indirizzo_casa": indirizzo_casa,
         }
         utente_id = session["utente_id"]
@@ -7175,6 +7228,8 @@ def crea_banchetto(conn, utente_id, nome_utente, dati):
         _crea_posti_cerchio(conn, int(dati["cerchio_id"]), tavolo_id, utente_id, tema, posti)
     if dati["su_richiesta"]:
         esegui(conn, "UPDATE tavoli SET su_richiesta = 1 WHERE id = ?", (tavolo_id,))
+    if dati.get("mood"):
+        esegui(conn, "UPDATE tavoli SET mood = ? WHERE id = ?", (dati["mood"], tavolo_id))
     if esclusivo_sel and e_premium(conn, utente_id):
         esegui(conn, "UPDATE tavoli SET esclusivo = 1 WHERE id = ?", (tavolo_id,))
     if dati.get("a_casa"):
