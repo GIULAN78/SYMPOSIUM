@@ -4325,6 +4325,41 @@ ESCLUSI_BARRA = {None, "static", "service_worker", "accedi", "registrati", "esci
 
 
 @app.after_request
+def popup_premium(risposta):
+    try:
+        uid = session.get("utente_id")
+        if (not uid or request.endpoint != "home" or risposta.status_code != 200
+                or risposta.mimetype != "text/html" or request.cookies.get("pp_chiuso")):
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if "</body>" not in testo or "popup-premium" in testo:
+            return risposta
+        conn = get_db()
+        if not pagamento_attivo(conn) or e_premium(conn, uid):
+            conn.close()
+            return risposta
+        n = conta(conn, "iscrizioni", "utente_id = ?", (uid,))
+        costo = prezzo_alx(conn, "prezzo_premium_mensile", 1000)
+        conn.close()
+        if n < 2:
+            return risposta
+        html = ('<div id="popup-premium" role="dialog" aria-modal="true"><div class="pp-box">'
+                '<button type="button" class="pp-x" aria-label="Chiudi" onclick="ppChiudi()">✕</button>'
+                '<h2>Ti stai divertendo su Symposium? 🥳</h2>'
+                '<div class="pp-offerta"><span class="pp-tag">Premium</span>'
+                '<p>Passa a <b>Premium</b> e vivi più banchetti, con più vantaggi.</p></div>'
+                '<a class="pp-btn" href="' + url_for("pagina_premium") + '">Continua · ' + str(costo) + ' stateri al mese</a>'
+                '<p class="pp-nota">Si paga con i tuoi stateri. Puoi chiudere questa finestra e deciderlo quando vuoi.</p>'
+                '</div></div>'
+                '<script>function ppChiudi(){document.cookie="pp_chiuso=1;path=/;max-age=604800;SameSite=Lax";'
+                'var e=document.getElementById("popup-premium");if(e)e.remove();}</script>')
+        risposta.set_data(testo.replace("</body>", html + "</body>", 1))
+    except Exception:
+        pass
+    return risposta
+
+
+@app.after_request
 def barra_in_basso(risposta):
     try:
         uid = session.get("utente_id")
