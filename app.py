@@ -6133,19 +6133,19 @@ ARCHETIPI += [x for x in [
     ("eterea", "✨ L'Eterea"), ("matrona", "🏺 La Matrona"), ("vestale", "🪔 La Vestale"), ("danzatrice", "💃 La Danzatrice"),
 ] if x[0] not in dict(ARCHETIPI)]
 MUSE = [
-    ("calliope", "🪶", "Calliope"), ("clio", "📚", "Clio"), ("erato", "💌", "Erato"),
-    ("euterpe", "🎵", "Euterpe"), ("melpomene", "🎭", "Melpomene"), ("polimnia", "🕊️", "Polimnia"),
-    ("talia", "🃏", "Talia"), ("tersicore", "🩰", "Tersicore"), ("urania", "🔭", "Urania"),
+    ("calliope", "🪶", "Calliope", "poesia epica"), ("clio", "📚", "Clio", "storia"), ("erato", "💌", "Erato", "poesia d'amore"),
+    ("euterpe", "🎵", "Euterpe", "musica"), ("melpomene", "🎭", "Melpomene", "tragedia"), ("polimnia", "🕊️", "Polimnia", "inni sacri"),
+    ("talia", "🃏", "Talia", "commedia"), ("tersicore", "🩰", "Tersicore", "danza"), ("urania", "🔭", "Urania", "astronomia"),
 ]
 ARCHETIPI += [x for x in [("artista", "🎨 L'Artista")] if x[0] not in dict(ARCHETIPI)]
-ARCHETIPI += [("musa_" + k, em + " Devoto/a a " + nome) for k, em, nome in MUSE if ("musa_" + k) not in dict(ARCHETIPI)]
+ARCHETIPI += [("musa_" + k, em + " Devoto/a a " + nome + " (" + ambito + ")") for k, em, nome, ambito in MUSE if ("musa_" + k) not in dict(ARCHETIPI)]
 
 
 def archetipo_label(slug, genere=None):
-    for k, em, nome in MUSE:
+    for k, em, nome, ambito in MUSE:
         if slug == "musa_" + k:
             pref = "Figlia di" if genere == "donna" else ("Figlio di" if genere == "uomo" else "Devoto/a a")
-            return em + " " + pref + " " + nome
+            return em + " " + pref + " " + nome + " (" + ambito + ")"
     return dict(ARCHETIPI).get(slug)
 
 
