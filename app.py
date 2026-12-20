@@ -6126,6 +6126,7 @@ ARCHETIPI = [
     ("viaggiatore", "⛵ Il Viaggiatore"), ("buongustaio", "🍇 Il Buongustaio"), ("anfitrione", "🔥 L'Anfitrione"),
     ("musicista", "🎶 Il Musicista"), ("stratega", "🦉 Lo Stratega"),
     ("saggio", "🕯️ Il Saggio"), ("stoico", "🗿 Lo Stoico"), ("epicureo", "🍷 L'Epicureo"),
+    ("lupo", "🐺 Il Lupo Solitario"), ("eremita", "🏕️ L'Eremita"), ("satiro", "🐐 Il Satiro Danzante"),
 ]
 app.jinja_env.globals["ARCHETIPI"] = ARCHETIPI
 
