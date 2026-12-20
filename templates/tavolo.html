@@ -97,6 +97,7 @@
                 <p class="riga-org">
                     {{ avatar(tavolo.organizzatore_foto, tavolo.organizzatore_nome, 'avatar-sm') }}
                     <span>Creato da <a href="{{ url_for('profilo_utente', utente_id=tavolo.organizzatore_id) }}">{{ tavolo.organizzatore_nome or "Anonimo" }}</a></span>
+                    {% if utente_id and utente_id != tavolo.organizzatore_id %}<form action="{{ url_for('segui_host', altro_id=tavolo.organizzatore_id) }}" method="POST" style="display:inline"><button type="submit" class="btn-piccolo">{{ "🔔 Segui già" if segue_host(tavolo.organizzatore_id) else "🔕 Segui l'host" }}</button></form>{% endif %}
                 </p>
                 <p class="locale">📍 {{ tavolo.locale_nome or "Locale da definire" }}{% if tavolo.citta %}, {{ tavolo.citta }}{% endif %}
                     {% if tavolo.voti_locale %}<span class="badge badge-grad">👍 {{ tavolo.voti_pos|percento(tavolo.voti_locale) }}% ({{ tavolo.voti_locale }})</span>{% else %}<span class="nota">Nessuna valutazione</span>{% endif %}

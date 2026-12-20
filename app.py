@@ -525,6 +525,14 @@ def init_db():
         )
     """)
     esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS host_seguiti (
+            id {pk},
+            utente_id INTEGER REFERENCES utenti (id),
+            host_id INTEGER REFERENCES utenti (id),
+            UNIQUE (utente_id, host_id)
+        )
+    """)
+    esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS messaggi_privati (
             id {pk},
             da_utente INTEGER REFERENCES utenti (id),
@@ -2161,6 +2169,7 @@ def elimina_account():
         "DELETE FROM notifiche WHERE utente_id = ? OR da_utente = ?",
         "DELETE FROM richieste WHERE utente_id = ?",
         "DELETE FROM preferiti_utenti WHERE utente_id = ? OR salvato_id = ?",
+        "DELETE FROM host_seguiti WHERE utente_id = ? OR host_id = ?",
         "DELETE FROM messaggi_privati WHERE da_utente = ? OR a_utente = ?",
         "DELETE FROM feedback_app WHERE utente_id = ?",
         "DELETE FROM reset_password WHERE utente_id = ?",
@@ -2530,6 +2539,50 @@ def stato_match(altro_id):
     return {"salvato": r is not None, "match": m}
 
 
+def _segue_host(altro_id):
+    uid = session.get("utente_id")
+    if not uid or uid == altro_id:
+        return False
+    try:
+        conn = get_db()
+        r = esegui(conn, "SELECT 1 AS ok FROM host_seguiti WHERE utente_id = ? AND host_id = ?",
+                   (uid, altro_id)).fetchone()
+        conn.close()
+        return r is not None
+    except Exception:
+        return False
+
+
+app.jinja_env.globals["segue_host"] = _segue_host
+
+
+@app.route("/utente/<int:altro_id>/segui-host", methods=["POST"])
+@login_richiesto
+def segui_host(altro_id):
+    uid = session["utente_id"]
+    if altro_id == uid:
+        abort(400)
+    conn = get_db()
+    altro = utente_per_id(conn, altro_id)
+    if not altro:
+        conn.close()
+        abort(404)
+    if altro_id in relazioni_bloccate(conn, uid):
+        conn.close()
+        flash("Non puoi seguire questo utente.")
+        return redirect(request.referrer or url_for("home"))
+    r = esegui(conn, "SELECT id FROM host_seguiti WHERE utente_id = ? AND host_id = ?", (uid, altro_id)).fetchone()
+    if r:
+        esegui(conn, "DELETE FROM host_seguiti WHERE id = ?", (r["id"],))
+        flash("Non segui più questo host.")
+    else:
+        esegui(conn, "INSERT INTO host_seguiti (utente_id, host_id) VALUES (?, ?)", (uid, altro_id))
+        flash("Ora segui questo host: ti avviseremo quando pubblica un nuovo banchetto.")
+    conn.commit()
+    conn.close()
+    return redirect(request.referrer or url_for("profilo_utente", utente_id=altro_id))
+
+
 @app.route("/utente/<int:altro_id>/salva-profilo", methods=["POST"])
 @login_richiesto
 def salva_profilo(altro_id):
@@ -2823,6 +2876,7 @@ PULIZIA_UTENTE = (
     ("amici", "utente_id = ? OR amico_id = ?"),
     ("bloccati", "utente_id = ? OR bloccato_id = ?"),
     ("preferiti_utenti", "utente_id = ? OR salvato_id = ?"),
+    ("host_seguiti", "utente_id = ? OR host_id = ?"),
     ("messaggi_privati", "da_utente = ? OR a_utente = ?"),
     ("segnalazioni", "da_utente = ? OR utente_id = ?"),
     ("notifiche", "utente_id = ? OR da_utente = ?"),
@@ -3324,7 +3378,7 @@ TABELLE_BACKUP = (
     "utenti", "locali", "tavoli", "iscrizioni", "messaggi", "valutazioni_locale",
     "valutazioni_criteri", "presenze", "compatibilita", "assenze", "notifiche",
     "preferiti", "locali_seguiti", "richieste", "amici", "bloccati", "segnalazioni",
-    "messaggi_privati", "preferiti_utenti", "impostazioni", "movimenti_alx",
+    "messaggi_privati", "preferiti_utenti", "host_seguiti", "impostazioni", "movimenti_alx",
 )
 
 
@@ -6822,7 +6876,7 @@ def profilo_utente(utente_id):
         compat_label=compat_label,
         mio=(session.get("utente_id") == utente_id),
         **stato_relazione(utente_id),
-        **info_badge(utente_id),
+        **{k: v for k, v in info_badge(utente_id).items() if k != "assenze"},
         **stato_match(utente_id),
     )
 
@@ -7055,6 +7109,13 @@ def crea_banchetto(conn, utente_id, nome_utente, dati):
         if f["utente_id"] not in avvisati:
             notifica(conn, f["utente_id"], "locale_seguito", locale_nome,
                      "È stato creato un banchetto in un locale che segui",
+                     url_for("dettaglio_tavolo", tavolo_id=tavolo_id), utente_id)
+    bloccati_host = relazioni_bloccate(conn, utente_id)
+    for f in esegui(conn, "SELECT utente_id FROM host_seguiti WHERE host_id = ?", (utente_id,)).fetchall():
+        if f["utente_id"] not in avvisati and f["utente_id"] not in bloccati_host:
+            avvisati.add(f["utente_id"])
+            notifica(conn, f["utente_id"], "host_seguito", nome_utente,
+                     "Un host che segui ha pubblicato un nuovo banchetto",
                      url_for("dettaglio_tavolo", tavolo_id=tavolo_id), utente_id)
     for f in esegui(conn, "SELECT utente_id FROM amici WHERE amico_id = ?", (utente_id,)).fetchall():
         if f["utente_id"] not in avvisati:

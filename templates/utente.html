@@ -73,6 +73,9 @@
                 <form action="{{ url_for('salva_profilo', altro_id=u.id) }}" method="POST">
                     <button type="submit" class="btn-piccolo">{{ '🔖 Salvato nei preferiti' if salvato else '🔖 Salva nei preferiti' }}</button>
                 </form>
+                <form action="{{ url_for('segui_host', altro_id=u.id) }}" method="POST">
+                    <button type="submit" class="btn-piccolo">{{ '🔔 Segui già questo host' if segue_host(u.id) else '🔕 Segui questo host' }}</button>
+                </form>
                 {% if match %}<a class="btn-piccolo" href="{{ url_for('chat_privata', altro_id=u.id) }}">🤝 Match · scrivi</a>{% endif %}
             </div>
             <details class="segnala">
