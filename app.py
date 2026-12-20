@@ -6538,6 +6538,19 @@ def barra_utente(risposta):
     return risposta
 
 
+@app.after_request
+def script_upload_foto(risposta):
+    try:
+        if risposta.status_code != 200 or risposta.mimetype != "text/html":
+            return risposta
+        testo = risposta.get_data(as_text=True)
+        if 'type="file"' in testo and "upload-foto.js" not in testo and "</body>" in testo:
+            risposta.set_data(testo.replace("</body>", '<script src="/static/js/upload-foto.js?v=1" defer></script></body>', 1))
+    except Exception:
+        pass
+    return risposta
+
+
 SCRIPT_PROTEZIONE = """<script>
 (function () {
     var TAG = ["IMG", "VIDEO", "AUDIO", "CANVAS"];
