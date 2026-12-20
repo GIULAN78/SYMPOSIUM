@@ -6524,7 +6524,7 @@ def barra_utente(risposta):
         link_profilo = url_for("profilo_utente", utente_id=uid)
         html = ('<div id="barra-utente"><a class="bu-sx" href="' + link_profilo + '">'
                 + avatar + '<span class="bu-nome">' + nome + '</span></a>' + azione
-                + '<span class="bu-dx"><a href="' + url_for("home") + '">🏠 Home</a><a href="' + link_profilo + '">Profilo</a>'
+                + '<span class="bu-dx"><a href="' + url_for("home") + '">🏠 Home</a><a href="' + url_for("impostazioni") + '" aria-label="Impostazioni" title="Impostazioni">⚙️</a><a href="' + link_profilo + '">Profilo</a>'
                 + '<a href="' + url_for("esci") + '">Esci</a></span></div>' + SCRIPT_NAV)
         risposta.set_data(testo[:m.end()] + html + testo[m.end():])
     except Exception:
