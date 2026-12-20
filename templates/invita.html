@@ -37,9 +37,9 @@
             <input type="hidden" name="scheda" value="{{ scheda }}">
             <select name="genere" class="select-tipo">
                 <option value="">Tutti i generi</option>
-                <option value="donna" {% if genere == 'donna' %}selected{% endif %}>Donne</option>
-                <option value="uomo" {% if genere == 'uomo' %}selected{% endif %}>Uomini</option>
-                <option value="altro" {% if genere == 'altro' %}selected{% endif %}>Altro</option>
+                <option value="donna" {% if genere == 'donna' %}selected{% endif %}>♀ Donne</option>
+                <option value="uomo" {% if genere == 'uomo' %}selected{% endif %}>♂ Uomini</option>
+                <option value="altro" {% if genere == 'altro' %}selected{% endif %}>⚲ Neutro</option>
             </select>
             <select name="interesse" class="select-tipo">
                 <option value="">Tutti gli interessi</option>
