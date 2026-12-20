@@ -1947,3 +1947,15 @@ html[data-tema="scuro"] #barra-in-basso .bb-plus{background:#ffd84d;border-color
 html[data-tema="scuro"] .hero-chip{color:#111}
 html[data-tema="scuro"] .chip{background:#1c1c1e}
 html[data-tema="scuro"] .chip.attivo{background:#ffd84d;color:#111}
+
+
+/* === Schede banchetto stile Tablo === */
+.lista-tavoli .card-con-foto{border-radius:24px;border:2px solid #c8971f}
+.cover-box{position:relative;display:block;height:230px;overflow:hidden;background:#0d2a78;text-decoration:none}
+.cover-box .copertina{width:100%;height:100%;max-height:none;object-fit:cover}
+.cover-vuota{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:4rem;background:#12399a}
+.cover-vel{position:absolute;inset:0;background:linear-gradient(to top,rgba(5,15,50,.85) 0%,rgba(5,15,50,.1) 55%,rgba(5,15,50,0) 100%)}
+.cover-top{position:absolute;top:14px;left:14px;padding:5px 11px;border-radius:12px;background:rgba(5,15,50,.72);color:#ffd04d;font-weight:800;font-size:.8rem;letter-spacing:.5px;text-transform:uppercase}
+.cover-chip{position:absolute;left:14px;bottom:14px;padding:6px 12px;border-radius:14px;background:#ffd04d;color:#0d2a78;font-weight:800;font-size:.9rem}
+html[data-tema="scuro"] .cover-chip{color:#111}
+html[data-tema="scuro"] .cover-top{color:#ffd84d}

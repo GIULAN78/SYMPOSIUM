@@ -140,9 +140,12 @@
         <div class="lista-tavoli">
             {% for t in tavoli %}
             <div class="card-tavolo card-con-foto">
-                {% if t.foto_url %}
-                <a href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}"><img class="copertina" src="{{ t.foto_url }}" alt="{{ t.tema }}" loading="lazy"></a>
-                {% endif %}
+                <a class="cover-box" href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}">
+                    {% if t.foto_url %}<img class="copertina" src="{{ t.foto_url }}" alt="{{ t.tema }}" loading="lazy">{% else %}<span class="cover-vuota">🍽️</span>{% endif %}
+                    <span class="cover-vel"></span>
+                    {% if t.tipologia and TIPOLOGIE_PER_SLUG.get(t.tipologia) %}<span class="cover-top">{{ TIPOLOGIE_PER_SLUG[t.tipologia].emoji }} {{ TIPOLOGIE_PER_SLUG[t.tipologia].nome }}</span>{% endif %}
+                    <span class="cover-chip">🗓️ {{ t.data_ora|data_it }}</span>
+                </a>
                 <div class="corpo-card">
                     {% if utente_nome %}
                     <form class="cuore-form" action="{{ url_for('preferito', tavolo_id=t.id) }}" method="POST">
@@ -154,7 +157,6 @@
                     <p class="locale">📍 {{ t.locale_nome or "Locale da definire" }}{% if t.citta %}, {{ t.citta }}{% endif %}
                         {% if t.voti_locale %}<span class="badge badge-grad">👍 {{ t.voti_pos|percento(t.voti_locale) }}%</span>{% endif %}
                     </p>
-                    <p class="data">🗓️ {{ t.data_ora|data_it }}</p>
                     {% set gg = giorno_etichetta(t.data_ora) %}{% if gg %}<p><span class="badge badge-conf">{{ gg }}</span></p>{% endif %}
                 {% set sp = spesa_di(t.id) %}{% if sp %}<p>💶 circa {{ sp }} € a persona</p>{% endif %}
                 {% if t.affinita == 1 %}<p>⭐ Organizzato da qualcuno con cui ti sei trovato bene</p>{% endif %}
