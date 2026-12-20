@@ -5118,7 +5118,7 @@ def esegui_promemoria():
     conn = get_db()
 
     righe = esegui(conn, """
-        SELECT t.id AS tid, t.tema, t.data_ora, u.id AS uid, u.silenzio_da, u.silenzio_a
+        SELECT t.id AS tid, t.tema, t.data_ora, u.id AS uid, u.nome AS nome, u.silenzio_da, u.silenzio_a
         FROM iscrizioni i
         JOIN tavoli t ON t.id = i.tavolo_id
         JOIN utenti u ON u.id = i.utente_id
@@ -5139,9 +5139,16 @@ def esegui_promemoria():
         if tipo == "24h" and _gia_inviato(conn, r["uid"], r["tid"], "2h"):
             continue
         quando = "oggi" if dt.date() == ora_n.date() else "domani"
-        testo = ("Tra poco: «" if tipo == "2h" else "Promemoria: «") + r["tema"] + "» " + quando + " alle " + dt.strftime("%H:%M")
+        primo_nome = (r["nome"] or "").strip().split(" ")[0]
+        saluto = ("Ciao " + primo_nome + "! ") if primo_nome else ""
+        if tipo == "2h":
+            testo = (saluto + "Tra poco: «" + r["tema"] + "» " + quando + " alle " + dt.strftime("%H:%M")
+                     + ". Scrivi nella chat del banchetto per dire che ci sei e coordinarti con gli altri.")
+        else:
+            testo = (saluto + "«" + r["tema"] + "» è " + quando + " alle " + dt.strftime("%H:%M")
+                     + ". Usa la chat del banchetto per confermare la tua presenza e coordinarti con gli altri partecipanti.")
         notifica(conn, r["uid"], "promemoria", r["tema"], testo,
-                 url_for("dettaglio_tavolo", tavolo_id=r["tid"]))
+                 url_for("chat_tavolo", tavolo_id=r["tid"]))
         _segna_inviato(conn, r["uid"], r["tid"], tipo)
         if tipo == "2h":
             _segna_inviato(conn, r["uid"], r["tid"], "24h")
