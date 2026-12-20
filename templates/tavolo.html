@@ -73,7 +73,7 @@
                     <form action="{{ url_for('preferito', tavolo_id=tavolo.id) }}" method="POST">
                         <button type="submit" class="btn-piccolo">{{ '❤️ Nei preferiti' if preferito else '🤍 Aggiungi ai preferiti' }}</button>
                     </form>
-                    {% if tavolo.locale_id %}
+                    {% if tavolo.locale_id and not tavolo.a_casa %}
                     <form action="{{ url_for('segui_locale', locale_id=tavolo.locale_id) }}" method="POST">
                         <button type="submit" class="btn-piccolo">{{ '🔔 Segui già questo locale' if segue_locale else '🔕 Segui questo locale' }}</button>
                     </form>
@@ -102,6 +102,7 @@
                     {% if tavolo.voti_locale %}<span class="badge badge-grad">👍 {{ tavolo.voti_pos|percento(tavolo.voti_locale) }}% ({{ tavolo.voti_locale }})</span>{% else %}<span class="nota">Nessuna valutazione</span>{% endif %}
                     {% if prezzo_top %}<span class="badge badge-prezzo">💶 {{ prezzo_top }}</span>{% endif %}
                 </p>
+                {% if tavolo.a_casa %}<p class="nota">🏠 Cena in casa privata · {% if indirizzo_visibile %}Indirizzo: <a href="https://www.google.com/maps/search/?api=1&query={{ (indirizzo_visibile ~ ' ' ~ (tavolo.citta or ''))|urlencode }}" target="_blank" rel="noopener">{{ indirizzo_visibile }}</a>{% else %}l'indirizzo preciso lo vedono solo gli iscritti{% endif %}</p>{% endif %}
                 {% if stat_criteri %}
                 <ul class="lista-stat">
                     {% for s in stat_criteri %}
@@ -125,7 +126,7 @@
                 })();
                 </script>
                 {% set ev = evidenza_info(tavolo.id) %}{% if ev and ev.attiva %}<p class="data">✨ In evidenza fino al {{ ev.fino }}</p>{% elif ev and ev.puo %}<form method="POST" action="{{ url_for('evidenza_tavolo', tavolo_id=tavolo.id) }}" onsubmit="return confirm('Mettere il banchetto in evidenza per 3 giorni{% if ev.prezzo %} per {{ ev.prezzo }} stateri{% endif %}?');"><button type="submit" class="btn-piccolo">✨ Metti in evidenza (3 giorni){% if ev.prezzo %} · {{ ev.prezzo }} stateri{% endif %}</button></form>{% endif %}
-                {% set sp = spesa_di(tavolo.id) %}{% if sp %}<p class="data">💶 circa {{ sp }} € a persona · si paga al locale</p>{% endif %}
+                {% set sp = spesa_di(tavolo.id) %}{% if sp %}<p class="data">💶 circa {{ sp }} € a persona · {% if tavolo.a_casa %}contributo spese{% else %}si paga al locale{% endif %}</p>{% endif %}
                 {% set pt = partner_di(tavolo.id) %}{% if pt %}<p class="data">🤝 Locale partner Symposium{% if pt.sconto %} · {{ pt.sconto }}{% endif %}</p>{% endif %}
                 {% set dc = dopo_di(tavolo.id) %}{% if dc %}<p class="data">🥂 Dopo il banchetto: {{ dc }}</p>{% endif %}
                 {% if tavolo.eta_min is not none and tavolo.eta_max is not none %}

@@ -20,8 +20,34 @@
         {% with messaggi = get_flashed_messages() %}
             {% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}
         {% endwith %}
+        {% set casa = request.values.get('modo') == 'casa' %}
+        {% if scelta %}
+        <style>
+        .scelta-modo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+        .scelta-modo a{display:flex;flex-direction:column;border-radius:14px;border:3px solid #c8971f;background:#fffdf6;overflow:hidden;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+        .scelta-modo .sm-img{display:block;width:100%;aspect-ratio:4/3;background-color:#0d2a78;background-size:cover;background-position:center}
+        .scelta-modo .sm-nome{display:block;padding:8px 10px 2px;font-size:15px;font-weight:700;color:#0d2a78}
+        .scelta-modo .sm-descr{display:block;padding:0 10px 10px;font-size:12px;line-height:1.35;color:#3a4a7a}
+        html[data-tema="scuro"] .scelta-modo a{background:#141416}
+        html[data-tema="scuro"] .scelta-modo .sm-nome,html[data-tema="scuro"] .scelta-modo .sm-descr{color:#ffd84d}
+        </style>
+        <h2 class="titolo-sezione">Dove si svolge il banchetto?</h2>
+        <div class="scelta-modo">
+            <a href="{{ url_for('nuovo_tavolo', modo='locale') }}">
+                <span class="sm-img" style="background-image:url('/static/tipologie/agora.jpg')"></span>
+                <span class="sm-nome">🏛️ Banchetti in locali pubblici</span>
+                <span class="sm-descr">Ristoranti, bar e locali: scegli il posto e invita gli altri.</span>
+            </a>
+            <a href="{{ url_for('nuovo_tavolo', modo='casa') }}">
+                <span class="sm-img" style="background-image:url('/static/tipologie/convivio-estia.jpg')"></span>
+                <span class="sm-nome">🏠 Banchetti in casa privata</span>
+                <span class="sm-descr">Ospiti a casa tua, con un nome mitologico. L'indirizzo lo vedono solo gli iscritti.</span>
+            </a>
+        </div>
+        {% else %}
         <p><a class="link-dettaglio" href="{{ url_for('modelli') }}">📋 Usa un preimpostato</a></p>
         <form class="form-tavolo" method="POST" action="{{ url_for('nuovo_tavolo') }}">
+            <input type="hidden" name="modo" value="{{ 'casa' if casa else 'locale' }}">
             <label for="tipologia">Che banchetto vuoi organizzare? *</label>
             <style>
             .sel-tip{display:flex;gap:8px;height:62vh;min-height:360px;margin:8px 0 12px}
@@ -67,15 +93,26 @@
             </select>
             <p class="nota" id="descr-tipologia"></p>
 
+            {% if casa %}
+            <label for="nome_casa">Nome mitologico della cena *</label>
+            <select id="nome_casa" name="nome_casa" required>
+                <option value="">Scegli il nome...</option>
+                {% for nm in NOMI_CASA %}<option value="{{ nm }}">{{ nm }}</option>{% endfor %}
+            </select>
+            <label for="indirizzo_casa">Indirizzo di casa *</label>
+            <input type="text" id="indirizzo_casa" name="indirizzo_casa" maxlength="160" placeholder="Via e numero civico" required>
+            <p class="nota">🔒 L'indirizzo preciso lo vedono solo gli iscritti al banchetto. Agli altri compare solo la città.</p>
+            {% else %}
             <label for="locale">Locale</label>
             <input type="text" id="locale" name="locale" value="{{ request.args.get('locale', '') }}" placeholder="Nome del ristorante o locale" required>
+            {% endif %}
             <input type="hidden" name="lat" value="{{ request.args.get('lat', '') }}">
             <input type="hidden" name="lng" value="{{ request.args.get('lng', '') }}">
             <input type="hidden" name="cerchio_id" value="{{ request.args.get('cerchio', '') }}">
             <input type="hidden" name="tema" value="{{ request.args.get('tema', '') }}">
             <input type="hidden" name="eta_min" value="{{ request.args.get('eta_min', 18) }}">
             <input type="hidden" name="eta_max" value="{{ request.args.get('eta_max', 65) }}">
-            <a class="link-dettaglio" href="/locali">🔎 Cerca nei locali d'Italia</a>
+            {% if not casa %}<a class="link-dettaglio" href="/locali">🔎 Cerca nei locali d'Italia</a>{% endif %}
 
             <label for="citta">Città</label>
             <input type="text" id="citta" name="citta" value="{{ request.args.get('citta', '') }}" placeholder="Es. Novara" required>
@@ -92,6 +129,7 @@
             <button type="submit" class="btn-nuovo">Crea banchetto</button>
             <p class="nota">Descrizione, età, spesa e altre opzioni le puoi aggiungere dopo, quando vuoi.</p>
         </form>
+        {% endif %}
     </main>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
 <script src="/static/js/citta.js" defer></script>

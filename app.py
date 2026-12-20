@@ -550,6 +550,8 @@ def init_db():
     esegui(conn, "CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT)")
     aggiungi_colonna(conn, "tavoli", "lat", "DOUBLE PRECISION")
     aggiungi_colonna(conn, "tavoli", "lng", "DOUBLE PRECISION")
+    aggiungi_colonna(conn, "tavoli", "a_casa", "INTEGER DEFAULT 0")
+    aggiungi_colonna(conn, "tavoli", "indirizzo_casa", "TEXT")
 
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS notifiche (
@@ -1233,6 +1235,7 @@ def _carosello_locali():
             righe = esegui(_c, """
                 SELECT l.nome AS nome, t.citta AS citta, t.lat AS lat, t.lng AS lng, t.foto_url AS foto
                 FROM tavoli t JOIN locali l ON l.id = t.locale_id
+                WHERE COALESCE(t.a_casa, 0) = 0
                 ORDER BY t.data_ora DESC
                 LIMIT 300
             """).fetchall()
@@ -3605,11 +3608,11 @@ def _foto_locale(tavolo_id):
     try:
         conn = get_db()
         t = esegui(conn, """
-            SELECT t.lat, t.lng, t.citta, l.id AS lid, l.nome, l.google_place_id
+            SELECT t.lat, t.lng, t.citta, l.id AS lid, l.nome, l.google_place_id, t.a_casa
             FROM tavoli t LEFT JOIN locali l ON t.locale_id = l.id
             WHERE t.id = ?
         """, (tavolo_id,)).fetchone()
-        if t and t["nome"]:
+        if t and t["nome"] and not t["a_casa"]:
             pid = t["google_place_id"]
             if not pid and _google_conta(conn):
                 corpo = {"textQuery": ((t["nome"] or "") + " " + (t["citta"] or "")).strip(),
@@ -6121,7 +6124,7 @@ def dettaglio_tavolo(tavolo_id):
     tavolo = esegui(conn, """
         SELECT t.id, t.tema, t.data_ora, t.obiettivo, t.posti_totali, t.organizzatore_id,
                t.citta, t.descrizione, t.min_partecipanti, t.eta_min, t.eta_max, t.foto_url,
-               t.locale_id, t.lat, t.lng,
+               t.locale_id, t.lat, t.lng, t.a_casa, t.indirizzo_casa,
                l.nome AS locale_nome,
                u.nome AS organizzatore_nome,
                u.foto_url AS organizzatore_foto,
@@ -6214,9 +6217,13 @@ def dettaglio_tavolo(tavolo_id):
     concluso = e_concluso(tavolo["data_ora"])
     sono_assente = uid in assenti
     puo_valutare = bool(concluso and gia_iscritto and not sono_assente and mio_voto is None)
+    indirizzo_visibile = ""
+    if tavolo["a_casa"] and (gia_iscritto or sono_organizzatore):
+        indirizzo_visibile = tavolo["indirizzo_casa"] or ""
 
     return render_template(
         "tavolo.html",
+        indirizzo_visibile=indirizzo_visibile,
         tavolo=tavolo,
         partecipanti=partecipanti,
         gia_iscritto=gia_iscritto,
@@ -6876,6 +6883,17 @@ def modifica_profilo():
     return render_template("modifica_profilo.html", u=u)
 
 
+NOMI_CASA = [
+    "Focolare di Estia", "Mensa di Demetra", "Tavola di Dioniso", "Giardino delle Esperidi",
+    "Dimora di Filemone e Bauci", "Sala di Ebe", "Reggia di Alcinoo", "Isola di Calipso",
+    "Frutteto di Pomona", "Villa di Flora", "Oasi di Ambrosia",
+    "Dimora di Calliope", "Dimora di Clio", "Dimora di Erato", "Dimora di Euterpe",
+    "Dimora di Melpomene", "Dimora di Polimnia", "Dimora di Tersicore", "Dimora di Talia",
+    "Dimora di Urania",
+]
+app.jinja_env.globals["NOMI_CASA"] = NOMI_CASA
+
+
 @app.route("/tavolo/nuovo", methods=["GET", "POST"])
 @login_richiesto
 def nuovo_tavolo():
@@ -6891,7 +6909,16 @@ def nuovo_tavolo():
         flash("Attenzione: hai già saltato 2 banchetti negli ultimi 60 giorni. Al terzo non potrai crearne di nuovi.")
     if request.method == "POST":
         tema = request.form.get("tema", "").strip()
-        locale_nome = request.form["locale"]
+        a_casa = request.form.get("modo") == "casa"
+        indirizzo_casa = request.form.get("indirizzo_casa", "").strip()[:160]
+        if a_casa:
+            nome_casa = request.form.get("nome_casa", "")
+            if nome_casa not in NOMI_CASA or not indirizzo_casa:
+                flash("Per una cena a casa scegli il nome mitologico e scrivi l'indirizzo.")
+                return render_template("nuovo_tavolo.html")
+            locale_nome = nome_casa + " · casa di " + (session.get("utente_nome") or "un ospite")
+        else:
+            locale_nome = request.form["locale"]
         citta = request.form.get("citta", "").strip()
         data_ora = request.form["data_ora"]
         obiettivo = request.form.get("obiettivo", "")
@@ -6926,6 +6953,8 @@ def nuovo_tavolo():
             lng = float(request.form.get("lng", ""))
         except ValueError:
             lat, lng = None, None
+        if a_casa:
+            lat, lng = None, None
         dati = {
             "tema": tema, "locale": locale_nome, "citta": citta, "data_ora": data_ora,
             "obiettivo": obiettivo, "descrizione": descrizione, "posti": posti, "minimo": minimo,
@@ -6935,7 +6964,7 @@ def nuovo_tavolo():
             "spesa": spesa, "dopo": request.form.get("dopo_cena", "").strip()[:120],
             "cerchio_id": request.form.get("cerchio_id", ""),
             "su_richiesta": request.form.get("su_richiesta") == "1",
-            "lat": lat, "lng": lng,
+            "lat": lat, "lng": lng, "a_casa": a_casa, "indirizzo_casa": indirizzo_casa,
         }
         utente_id = session["utente_id"]
         conn = get_db()
@@ -6948,7 +6977,7 @@ def nuovo_tavolo():
         conn.close()
         return redirect(url_for("dettaglio_tavolo", tavolo_id=tavolo_id, preset=1))
 
-    return render_template("nuovo_tavolo.html")
+    return render_template("nuovo_tavolo.html", scelta=not request.args)
 
 
 def crea_banchetto(conn, utente_id, nome_utente, dati):
@@ -6999,9 +7028,14 @@ def crea_banchetto(conn, utente_id, nome_utente, dati):
         esegui(conn, "UPDATE tavoli SET su_richiesta = 1 WHERE id = ?", (tavolo_id,))
     if esclusivo_sel and e_premium(conn, utente_id):
         esegui(conn, "UPDATE tavoli SET esclusivo = 1 WHERE id = ?", (tavolo_id,))
-    lat, lng = dati.get("lat"), dati.get("lng")
-    if lat is None or lng is None:
-        lat, lng = geocodifica(locale_nome, citta)
+    if dati.get("a_casa"):
+        esegui(conn, "UPDATE tavoli SET a_casa = 1, indirizzo_casa = ? WHERE id = ?",
+               (dati.get("indirizzo_casa", ""), tavolo_id))
+        lat, lng = geocodifica(citta, citta)
+    else:
+        lat, lng = dati.get("lat"), dati.get("lng")
+        if lat is None or lng is None:
+            lat, lng = geocodifica(locale_nome, citta)
     if lat is not None:
         esegui(conn, "UPDATE tavoli SET lat = ?, lng = ? WHERE id = ?", (lat, lng, tavolo_id))
     destinatari = []
@@ -7130,6 +7164,10 @@ def tavolo_preset(tavolo_id):
     if not t or t["tipologia"] not in TIPOLOGIE_PER_SLUG:
         conn.close()
         abort(404)
+    if t["a_casa"]:
+        conn.close()
+        flash("Le cene a casa non si possono salvare tra i preimpostati.")
+        return redirect(url_for("dettaglio_tavolo", tavolo_id=tavolo_id))
     cosa = request.form.get("cosa", "tipo")
     if cosa not in ("tipo", "giorno", "entrambi"):
         cosa = "tipo"
