@@ -7116,7 +7116,12 @@ def _google_attivo():
     return bool(os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip() and os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip())
 
 
-app.jinja_env.globals["google_attivo"] = _google_attivo
+def _google_visibile():
+    ua = request.headers.get("User-Agent", "")
+    return _google_attivo() and "SymposiumApp" not in ua
+
+
+app.jinja_env.globals["google_attivo"] = _google_visibile
 
 
 def _google_redirect():
