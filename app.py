@@ -1065,7 +1065,8 @@ TRAGUARDI_ORGANIZZATORE = {5: 150, 10: 400}
 TRAGUARDO_CONVITATO = 30
 TRAGUARDO_EROE = 100
 LIMITE_PREMI_SETTIMANA = 4
-PREMIO_INVITO = 30
+PREMIO_INVITO = 40
+PREMIO_INVITATO = 20
 PREMIO_BASE_BANCHETTO = 60
 LIMITE_INVITI_MESE = 5
 
@@ -1164,39 +1165,23 @@ def _premio_invito(conn, invitato, invitante):
         return False
     if esegui(conn, "SELECT 1 AS ok FROM premi_inviti WHERE invitato_id = ?", (invitato,)).fetchone():
         return False
-    a = esegui(conn, "SELECT email_verificata, foto_url FROM utenti WHERE id = ?", (invitato,)).fetchone()
+    a = esegui(conn, "SELECT email_verificata FROM utenti WHERE id = ?", (invitato,)).fetchone()
     b = esegui(conn, "SELECT id FROM utenti WHERE id = ?", (invitante,)).fetchone()
-    if not a or not b or not a["email_verificata"] or not (a["foto_url"] or "").strip():
+    if not a or not b or not a["email_verificata"]:
         return False
     mese = (adesso_it() - timedelta(days=30)).isoformat()
     recenti = esegui(conn, "SELECT COUNT(*) AS n FROM premi_inviti WHERE invitante_id = ? AND creato_il >= ?",
                      (invitante, mese)).fetchone()["n"]
     if int(recenti) >= LIMITE_INVITI_MESE:
         return False
-    righe = esegui(conn, """
-        SELECT t.data_ora FROM iscrizioni i JOIN tavoli t ON t.id = i.tavolo_id
-        WHERE i.utente_id = ?
-          AND NOT EXISTS (SELECT 1 FROM assenze a WHERE a.tavolo_id = t.id AND a.utente_id = i.utente_id)
-          AND (SELECT COUNT(*) FROM iscrizioni x WHERE x.tavolo_id = t.id) >= 3
-    """, (invitato,)).fetchall()
-    ok = False
-    for r in righe:
-        try:
-            if datetime.fromisoformat(r["data_ora"]) + timedelta(hours=26) < adesso_it():
-                ok = True
-                break
-        except (ValueError, TypeError):
-            continue
-    if not ok:
-        return False
     esegui(conn, "INSERT INTO premi_inviti (invitato_id, invitante_id, importo, creato_il) VALUES (?, ?, ?, ?)",
            (invitato, invitante, PREMIO_INVITO, adesso_it().isoformat()))
-    _accredita_stateri(conn, invitato, PREMIO_INVITO, "invito")
+    _accredita_stateri(conn, invitato, PREMIO_INVITATO, "invito")
     _accredita_stateri(conn, invitante, PREMIO_INVITO, "invito")
     notifica(conn, invitato, "invito", "Invito amico",
-             "Hai ricevuto %d stateri: il tuo primo banchetto è andato a buon fine." % PREMIO_INVITO, url_for("wallet"))
+             "Hai ricevuto %d stateri: benvenuto in Symposium grazie all'invito di un amico." % PREMIO_INVITATO, url_for("wallet"))
     notifica(conn, invitante, "invito", "Invito amico",
-             "Hai ricevuto %d stateri: un amico che hai invitato ha partecipato al suo primo banchetto." % PREMIO_INVITO,
+             "Hai ricevuto %d stateri: un amico che hai invitato è entrato in Symposium." % PREMIO_INVITO,
              url_for("wallet"))
     return True
 
@@ -1282,7 +1267,7 @@ def assegna_premi(uid):
             totale += importo
         mio = esegui(conn, "SELECT invitato_da FROM utenti WHERE id = ?", (uid,)).fetchone()
         if mio and mio["invitato_da"] and _premio_invito(conn, uid, mio["invitato_da"]):
-            totale += PREMIO_INVITO
+            totale += PREMIO_INVITATO
         for inv in esegui(conn, "SELECT id FROM utenti WHERE invitato_da = ?", (uid,)).fetchall():
             if _premio_invito(conn, inv["id"], uid):
                 totale += PREMIO_INVITO
@@ -3064,7 +3049,7 @@ def invita_amico():
     """, (uid,)).fetchall()
     conn.close()
     return render_template("invita_amico.html", link=link, invitati=[dict(r) for r in righe],
-                           premio=PREMIO_INVITO, limite=LIMITE_INVITI_MESE)
+                           premio=PREMIO_INVITO, premio_invitato=PREMIO_INVITATO, limite=LIMITE_INVITI_MESE)
 
 
 def _segue_host(altro_id):
@@ -5132,6 +5117,9 @@ def verifica_email_pagina(token):
         return redirect(url_for("home"))
     esegui(conn, "UPDATE utenti SET email_verificata = 1 WHERE id = ?", (r["utente_id"],))
     esegui(conn, "UPDATE verifica_email SET usato = 1 WHERE utente_id = ?", (r["utente_id"],))
+    _m = esegui(conn, "SELECT invitato_da FROM utenti WHERE id = ?", (r["utente_id"],)).fetchone()
+    if _m and _m["invitato_da"]:
+        _premio_invito(conn, r["utente_id"], _m["invitato_da"])
     conn.commit()
     conn.close()
     flash("Email confermata: grazie!")
@@ -7473,6 +7461,10 @@ def google_ritorno():
             "INSERT INTO utenti (nome, email, password_hash, interessi, creato_il, data_nascita, citta, email_verificata, termini_il, google_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (nome, email, "", "", datetime.now().isoformat(), "", "", 1, adesso_it().isoformat(), info.get("sub")))
         nuovo = True
+        _ref = session.pop("invito_da", None)
+        if _ref and _ref != uid and utente_per_id(conn, _ref):
+            esegui(conn, "UPDATE utenti SET invitato_da = ? WHERE id = ?", (_ref, uid))
+            _premio_invito(conn, uid, _ref)
     conn.commit()
     conn.close()
     session["utente_id"] = uid
@@ -7573,6 +7565,10 @@ def facebook_ritorno():
             "INSERT INTO utenti (nome, email, password_hash, interessi, creato_il, data_nascita, citta, email_verificata, termini_il, facebook_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (nome, email, "", "", datetime.now().isoformat(), "", "", 1, adesso_it().isoformat(), fb_id))
         nuovo = True
+        _ref = session.pop("invito_da", None)
+        if _ref and _ref != uid and utente_per_id(conn, _ref):
+            esegui(conn, "UPDATE utenti SET invitato_da = ? WHERE id = ?", (_ref, uid))
+            _premio_invito(conn, uid, _ref)
     conn.commit()
     conn.close()
     session["utente_id"] = uid
