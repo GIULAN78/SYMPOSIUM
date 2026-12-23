@@ -4577,31 +4577,41 @@ def barra_in_basso(risposta):
 BONUS_BENVENUTO_ALX = 100
 
 
-def _importo_bonus(giorni_di_fila):
+def _punti_notifiche(conn, uid):
+    if not esegui(conn, "SELECT 1 AS ok FROM push_iscrizioni WHERE utente_id = ?", (uid,)).fetchone():
+        return 0
+    u = esegui(conn, "SELECT COALESCE(notif_tavoli, 1) AS t, COALESCE(notif_promemoria, 1) AS p FROM utenti WHERE id = ?",
+               (uid,)).fetchone()
+    return 1 + (1 if u and int(u["t"]) == 1 else 0) + (1 if u and int(u["p"]) == 1 else 0)
+
+
+def _importo_bonus(giorni_di_fila, punti=3):
     g = int(giorni_di_fila)
+    if punti <= 0:
+        return 0
     if g % 30 == 0:
-        return 3 + 50
+        return punti + 50
     if g % 7 == 0:
-        return 3 + 10
-    return 3
+        return punti + 10
+    return punti
 
 
-def _calcolo_bonus(ultimo, streak):
+def _calcolo_bonus(ultimo, streak, punti=3):
     oggi = adesso_it().date().isoformat()
     ieri = (adesso_it().date() - timedelta(days=1)).isoformat()
     if not ultimo:
-        return {"importo": BONUS_BENVENUTO_ALX, "giorno": 1, "benvenuto": True, "gia": False}
+        return {"importo": BONUS_BENVENUTO_ALX, "giorno": 1, "benvenuto": True, "gia": False, "punti": punti}
     if ultimo == oggi:
-        return {"importo": 0, "giorno": int(streak or 1), "benvenuto": False, "gia": True}
+        return {"importo": 0, "giorno": int(streak or 1), "benvenuto": False, "gia": True, "punti": punti}
     giorno = int(streak or 0) + 1 if ultimo == ieri else 1
-    return {"importo": _importo_bonus(giorno), "giorno": giorno, "benvenuto": False, "gia": False}
+    return {"importo": _importo_bonus(giorno, punti), "giorno": giorno, "benvenuto": False, "gia": False, "punti": punti}
 
 
 def _bonus_utente(conn, uid):
     u = esegui(conn, "SELECT ultimo_bonus, streak_bonus, foto_url FROM utenti WHERE id = ?", (uid,)).fetchone()
     if not u or not (u["foto_url"] or "").strip() or not email_verificata(conn, uid):
         return None
-    return _calcolo_bonus(u["ultimo_bonus"], u["streak_bonus"])
+    return _calcolo_bonus(u["ultimo_bonus"], u["streak_bonus"], _punti_notifiche(conn, uid))
 
 
 @app.route("/bonus/riscatta", methods=["POST"])
@@ -4616,6 +4626,9 @@ def bonus_riscatta():
     if st["gia"]:
         conn.close()
         return jsonify({"ok": False, "messaggio": "Hai già brindato oggi: torna domani!"})
+    if st["importo"] <= 0:
+        conn.close()
+        return jsonify({"ok": False, "messaggio": "Attiva le notifiche per ricevere gli stateri del giorno."})
     oggi = adesso_it().date().isoformat()
     cur = esegui(conn, "UPDATE utenti SET ultimo_bonus = ?, streak_bonus = ? WHERE id = ? AND (ultimo_bonus IS NULL OR ultimo_bonus != ?)",
                  (oggi, st["giorno"], uid, oggi))
@@ -4634,7 +4647,7 @@ def bonus_riscatta():
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "importo": st["importo"], "giorno": st["giorno"],
-                    "prossimo": _importo_bonus(st["giorno"] + 1)})
+                    "prossimo": _importo_bonus(st["giorno"] + 1, st["punti"])})
 
 
 HTML_BACCO = """<style>
@@ -4726,7 +4739,7 @@ def banner_brindisi(risposta):
         conn = get_db()
         st = _bonus_utente(conn, session["utente_id"])
         conn.close()
-        if not st or st["gia"]:
+        if not st or st["gia"] or st["importo"] <= 0:
             return risposta
         if st["benvenuto"]:
             titolo = "Benvenuto al simposio!"
