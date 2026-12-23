@@ -1037,15 +1037,16 @@ def stato_relazione(altro_id):
 MOTIVI_SEGNALAZIONE = ("Comportamento inappropriato", "Sicurezza dei minori", "Profilo falso", "Spam", "Altro")
 
 
-PREMIO_SIMPOSIARCA = 30
-PREMIO_EROE = 60
-PREMIO_SEMIDIVINITA = 90
-TRAGUARDO_SEMIDIVINITA = 500
-TRAGUARDI_ORGANIZZATORE = {5: 100, 10: 250}
-TRAGUARDO_CONVITATO = 50
-TRAGUARDO_EROE = 300
+PREMIO_SIMPOSIARCA = 100
+PREMIO_EROE = 150
+PREMIO_SEMIDIVINITA = 250
+TRAGUARDO_SEMIDIVINITA = 200
+TRAGUARDI_ORGANIZZATORE = {5: 150, 10: 400}
+TRAGUARDO_CONVITATO = 30
+TRAGUARDO_EROE = 100
 LIMITE_PREMI_SETTIMANA = 4
-PREMIO_INVITO = 50
+PREMIO_INVITO = 30
+PREMIO_BASE_BANCHETTO = 60
 LIMITE_INVITI_MESE = 5
 
 
@@ -1163,7 +1164,7 @@ def assegna_premi(uid):
             elif info["organizzate"] >= 3:
                 importo = PREMIO_SIMPOSIARCA
             else:
-                importo = 0
+                importo = PREMIO_BASE_BANCHETTO
             esegui(conn, "INSERT INTO premi_banchetto (tavolo_id, utente_id, importo, creato_il) VALUES (?, ?, ?, ?)",
                    (t["id"], uid, importo, adesso_it().isoformat()))
             n_riusciti = esegui(conn, "SELECT COUNT(*) AS n FROM premi_banchetto WHERE utente_id = ?", (uid,)).fetchone()["n"]
@@ -4505,18 +4506,16 @@ def barra_in_basso(risposta):
     return risposta
 
 
-BONUS_BENVENUTO_ALX = 500
+BONUS_BENVENUTO_ALX = 100
 
 
 def _importo_bonus(giorni_di_fila):
-    g = ((giorni_di_fila - 1) % 30) + 1
-    if g <= 7:
-        return 250
-    if g <= 14:
-        return 200
-    if g <= 21:
-        return 150
-    return 100
+    g = int(giorni_di_fila)
+    if g % 30 == 0:
+        return 3 + 50
+    if g % 7 == 0:
+        return 3 + 10
+    return 3
 
 
 def _calcolo_bonus(ultimo, streak):
@@ -7109,6 +7108,20 @@ def chat_messaggi(tavolo_id):
     return jsonify(messaggi)
 
 
+def _avvisa_chat_tavolo(conn, tavolo_id, autore):
+    t = esegui(conn, "SELECT tema FROM tavoli WHERE id = ?", (tavolo_id,)).fetchone()
+    nome = esegui(conn, "SELECT nome FROM utenti WHERE id = ?", (autore,)).fetchone()
+    link = url_for("chat_tavolo", tavolo_id=tavolo_id)
+    for r in esegui(conn, "SELECT utente_id FROM iscrizioni WHERE tavolo_id = ? AND utente_id != ?",
+                    (tavolo_id, autore)).fetchall():
+        if esegui(conn, "SELECT 1 AS ok FROM notifiche WHERE utente_id = ? AND tipo = 'chat_tavolo' AND link = ? AND letta = 0",
+                  (r["utente_id"], link)).fetchone():
+            continue
+        notifica(conn, r["utente_id"], "chat_tavolo", (t["tema"] if t else "Banchetto"),
+                 ((nome["nome"] if nome else "Un commensale") + " ha scritto nella chat del banchetto"),
+                 link, autore)
+
+
 @app.route("/tavolo/<int:tavolo_id>/chat/invia", methods=["POST"])
 @login_richiesto
 def chat_invia(tavolo_id):
@@ -7121,6 +7134,7 @@ def chat_invia(tavolo_id):
         esegui(conn,
                "INSERT INTO messaggi (tavolo_id, utente_id, testo, creato_il) VALUES (?, ?, ?, ?)",
                (tavolo_id, session["utente_id"], testo, datetime.now().isoformat()))
+        _avvisa_chat_tavolo(conn, tavolo_id, session["utente_id"])
         conn.commit()
     conn.close()
     if request.headers.get("X-Requested-With") == "fetch":
