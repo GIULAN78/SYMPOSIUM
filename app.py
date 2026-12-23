@@ -4559,7 +4559,7 @@ def bonus_riscatta():
 
 HTML_BACCO = """<style>
 #brindisi-bacco{position:fixed;inset:0;z-index:200;background:rgba(13,42,120,.88);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-#brindisi-bacco .bb-card{width:100%;max-width:380px;background:#f2e8cc;border:3px solid #c8971f;border-radius:18px;padding:18px 18px 22px;text-align:center;color:#0d2a78;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#brindisi-bacco .bb-card{width:100%;max-width:380px;background:#ecdfb7;border:3px solid #c8971f;border-radius:18px;padding:18px 18px 22px;text-align:center;color:#0d2a78;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #brindisi-bacco h2{margin:6px 0 4px;font-size:1.5rem;background:linear-gradient(135deg,#ffd04d,#c8971f,#ffd04d);-webkit-background-clip:text;background-clip:text;color:transparent}
 #brindisi-bacco .bb-testo{margin:0 0 14px;line-height:1.35}
 #brindisi-bacco .bb-dopo{display:block;margin:10px auto 0;background:none;border:0;color:#0d2a78;text-decoration:underline;font:inherit;cursor:pointer}
@@ -4979,7 +4979,7 @@ def _invia_verifica(conn, uid, nome, email):
     pulito = (nome or "").replace("<", "").replace(">", "")
     html = (
         "<div style='background:#143b8f;padding:28px 14px;font-family:Georgia,serif;'>"
-        "<div style='max-width:520px;margin:0 auto;background:#f2e8cc;border:2px solid #c8971f;border-radius:14px;padding:24px;color:#0f2468;'>"
+        "<div style='max-width:520px;margin:0 auto;background:#ecdfb7;border:2px solid #c8971f;border-radius:14px;padding:24px;color:#0f2468;'>"
         "<h2 style='margin-top:0;letter-spacing:2px;'>SYMPOSIUM</h2>"
         "<p>Ciao " + pulito + ", benvenuto! Conferma il tuo indirizzo email per creare banchetti e invitare gli amici.</p>"
         "<p><a href='" + link + "' style='display:inline-block;background:#0d2a78;color:#ffe27a;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;'>Conferma la mia email</a></p>"
@@ -5447,7 +5447,7 @@ app.jinja_env.globals["miei_banchetti_home"] = miei_banchetti_home
 
 
 BANNER_COOKIE = """<style>
-#cookie-banner{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#f2e8cc;color:#0f2468;border:2px solid #c8971f;border-radius:12px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);font:15px/1.4 Georgia,serif;display:none}
+#cookie-banner{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#ecdfb7;color:#0f2468;border:2px solid #c8971f;border-radius:12px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,.45);font:15px/1.4 Georgia,serif;display:none}
 #cookie-banner p{margin:0 0 8px}
 #cookie-banner .cb-azioni{display:flex;gap:6px;flex-wrap:wrap}
 #cookie-banner button{flex:1 1 30%;padding:9px 6px;border-radius:8px;border:2px solid #c8971f;background:#0d2a78;color:#ffe27a;font:inherit;font-weight:700;cursor:pointer}
