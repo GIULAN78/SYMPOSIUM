@@ -1070,7 +1070,10 @@ PREMIO_BASE_BANCHETTO = 60
 LIMITE_INVITI_MESE = 5
 
 
-SCADENZA_GIORNI = {"regalo": 14, "premio": 60, "invito": 60}
+SCADENZA_GIORNI = {"regalo": 14, "chat": 14, "premio": 60, "invito": 60}
+PREMIO_PARTECIPAZIONE = 10
+PREMIO_FEEDBACK = 5
+PREMIO_PROFILO = 20
 AVVISO_SCADENZA_GIORNI = 3
 
 
@@ -1246,13 +1249,33 @@ def assegna_premi(uid):
               AND (SELECT COUNT(*) FROM iscrizioni x WHERE x.tavolo_id = t.id) >= 4
         """, (uid,)).fetchall() if e_concluso(r["data_ora"])]
         organizzate = info["organizzate"]
-        for chiave, ok, importo in (("convitato", len(valide) >= 5, TRAGUARDO_CONVITATO),
+        pr = esegui(conn, "SELECT foto_url, bio, interessi FROM utenti WHERE id = ?", (uid,)).fetchone()
+        completo = bool(pr and (pr["foto_url"] or "").strip() and (pr["bio"] or "").strip() and (pr["interessi"] or "").strip())
+        for chiave, ok, importo in (("profilo", completo, PREMIO_PROFILO),
+                                    ("convitato", len(valide) >= 5, TRAGUARDO_CONVITATO),
                                     ("eroe", len(valide) >= 15 and organizzate >= 5, TRAGUARDO_EROE),
                                     ("semidivinita", len(valide) >= 30 and organizzate >= 10 and info["assenze"] == 0, TRAGUARDO_SEMIDIVINITA)):
             if not ok:
                 continue
             if esegui(conn, "SELECT 1 AS ok FROM premi_traguardi WHERE utente_id = ? AND chiave = ?", (uid, chiave)).fetchone():
                 continue
+            esegui(conn, "INSERT INTO premi_traguardi (utente_id, chiave, importo, creato_il) VALUES (?, ?, ?, ?)",
+                   (uid, chiave, importo, adesso_it().isoformat()))
+            _accredita_stateri(conn, uid, importo, "premio")
+            totale += importo
+        part = [r for r in esegui(conn, """
+            SELECT t.id, t.data_ora FROM iscrizioni i JOIN tavoli t ON t.id = i.tavolo_id
+            WHERE i.utente_id = ? AND COALESCE(t.organizzatore_id, 0) != i.utente_id
+              AND NOT EXISTS (SELECT 1 FROM assenze a WHERE a.tavolo_id = t.id AND a.utente_id = i.utente_id)
+              AND (SELECT COUNT(*) FROM iscrizioni x WHERE x.tavolo_id = t.id) >= 4
+            ORDER BY t.data_ora
+        """, (uid,)).fetchall() if e_concluso(r["data_ora"])]
+        for n, r in enumerate(part, 1):
+            chiave = "part%d" % r["id"]
+            if esegui(conn, "SELECT 1 AS ok FROM premi_traguardi WHERE utente_id = ? AND chiave = ?", (uid, chiave)).fetchone():
+                continue
+            extra = 100 if n % 10 == 0 else (30 if n % 5 == 0 and n > 5 else 0)
+            importo = PREMIO_PARTECIPAZIONE + extra
             esegui(conn, "INSERT INTO premi_traguardi (utente_id, chiave, importo, creato_il) VALUES (?, ?, ?, ?)",
                    (uid, chiave, importo, adesso_it().isoformat()))
             _accredita_stateri(conn, uid, importo, "premio")
@@ -7075,6 +7098,12 @@ def feedback_tavolo(tavolo_id):
             flash("Hai già valutato questa serata.")
             return redirect(url_for("dettaglio_tavolo", tavolo_id=tavolo_id))
 
+        _kf = "fb%d" % tavolo_id
+        if not esegui(conn, "SELECT 1 AS ok FROM premi_traguardi WHERE utente_id = ? AND chiave = ?", (uid, _kf)).fetchone():
+            esegui(conn, "INSERT INTO premi_traguardi (utente_id, chiave, importo, creato_il) VALUES (?, ?, ?, ?)",
+                   (uid, _kf, PREMIO_FEEDBACK, adesso_it().isoformat()))
+            _accredita_stateri(conn, uid, PREMIO_FEEDBACK, "premio")
+
         for chiave, _ in CRITERI:
             v = request.form.get("crit_" + chiave)
             if v in ("0", "1"):
@@ -7220,6 +7249,20 @@ def chat_messaggi(tavolo_id):
     return jsonify(messaggi)
 
 
+def _premio_chat(conn, uid, tavolo_id, testo):
+    if len(testo) < 5 or _punti_notifiche(conn, uid) <= 0:
+        return 0
+    altri = esegui(conn, "SELECT COUNT(*) AS n FROM iscrizioni WHERE tavolo_id = ? AND utente_id != ?",
+                   (tavolo_id, uid)).fetchone()["n"]
+    oggi = adesso_it().date().isoformat()
+    fatti = esegui(conn, "SELECT COUNT(*) AS n FROM wallet_alx_mov WHERE utente_id = ? AND tipo = 'chat' AND creato_il >= ?",
+                   (uid, oggi)).fetchone()["n"]
+    if int(altri) == 0 or int(fatti) >= 3:
+        return 0
+    _accredita_stateri(conn, uid, 1, "chat")
+    return 1
+
+
 def _avvisa_chat_tavolo(conn, tavolo_id, autore):
     t = esegui(conn, "SELECT tema FROM tavoli WHERE id = ?", (tavolo_id,)).fetchone()
     nome = esegui(conn, "SELECT nome FROM utenti WHERE id = ?", (autore,)).fetchone()
@@ -7247,6 +7290,7 @@ def chat_invia(tavolo_id):
                "INSERT INTO messaggi (tavolo_id, utente_id, testo, creato_il) VALUES (?, ?, ?, ?)",
                (tavolo_id, session["utente_id"], testo, datetime.now().isoformat()))
         _avvisa_chat_tavolo(conn, tavolo_id, session["utente_id"])
+        _premio_chat(conn, session["utente_id"], tavolo_id, testo)
         conn.commit()
     conn.close()
     if request.headers.get("X-Requested-With") == "fetch":
