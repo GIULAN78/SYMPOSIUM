@@ -26,9 +26,10 @@
             <p class="nota">Il tuo saldo</p>
             <h2>{{ saldo }} {{ 'statere' if saldo == 1 else 'stateri' }}</h2>
         </div></div>
+        {% if scadenze %}<div class="card-tavolo"><div class="corpo-card"><p class="nota"><strong>⏳ Stateri in scadenza</strong></p>{% for s in scadenze %}<p class="interessi">{{ s.n }} {{ 'statere' if s.n == 1 else 'stateri' }} entro il {{ s.data }}</p>{% endfor %}<p class="nota">Gli stateri regalati hanno una scadenza: usali per i banchetti prima che scadano. Quelli acquistati non scadono mai.</p></div></div>{% endif %}
         <h3 class="titolo-sezione">Ultimi movimenti</h3>
         {% if not movimenti %}<p class="vuoto">Nessun movimento per ora.</p>{% endif %}
-        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco', 'premio': 'Premio banchetti', 'invito': 'Invito amico'} %}
+        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'scadenza': 'Stateri scaduti', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco', 'premio': 'Premio banchetti', 'invito': 'Invito amico'} %}
         {% for m in movimenti %}
         <div class="riga-invito"><div class="info-part">
             <strong>{{ nomi.get(m.tipo, m.tipo) }}</strong>

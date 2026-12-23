@@ -365,6 +365,16 @@ def init_db():
         )
     """)
     esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS stateri_lotti (
+            id {pk},
+            utente_id INTEGER,
+            residuo INTEGER,
+            scade_il TEXT,
+            creato_il TEXT,
+            avvisato INTEGER DEFAULT 0
+        )
+    """)
+    esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS wallet_alx_mov (
             id {pk},
             utente_id INTEGER,
@@ -1050,6 +1060,48 @@ PREMIO_BASE_BANCHETTO = 60
 LIMITE_INVITI_MESE = 5
 
 
+SCADENZA_GIORNI = {"regalo": 14, "premio": 60, "invito": 60}
+AVVISO_SCADENZA_GIORNI = 3
+
+
+def _nuovo_lotto(conn, uid, importo, tipo):
+    giorni = SCADENZA_GIORNI.get(tipo)
+    if not giorni or int(importo) <= 0:
+        return
+    ora = adesso_it()
+    esegui(conn, "INSERT INTO stateri_lotti (utente_id, residuo, scade_il, creato_il, avvisato) VALUES (?, ?, ?, ?, 0)",
+           (uid, int(importo), (ora + timedelta(days=giorni)).isoformat(), ora.isoformat()))
+
+
+def _scadenze(conn, uid):
+    ora = adesso_it().isoformat()
+    perso = 0
+    for l in esegui(conn, "SELECT id, residuo FROM stateri_lotti WHERE utente_id = ? AND residuo > 0 AND scade_il < ?",
+                    (uid, ora)).fetchall():
+        perso += int(l["residuo"])
+        esegui(conn, "UPDATE stateri_lotti SET residuo = 0 WHERE id = ?", (l["id"],))
+    if not perso:
+        return 0
+    r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
+    togli = min(perso, int(r["saldo"] or 0)) if r else 0
+    if togli:
+        esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (togli, uid))
+        esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, 'scadenza', ?, ?)",
+               (uid, togli, ora))
+    return togli
+
+
+def _usa_lotti(conn, uid, importo):
+    resto = int(importo)
+    for l in esegui(conn, "SELECT id, residuo FROM stateri_lotti WHERE utente_id = ? AND residuo > 0 ORDER BY scade_il",
+                    (uid,)).fetchall():
+        if resto <= 0:
+            break
+        usa = min(resto, int(l["residuo"]))
+        esegui(conn, "UPDATE stateri_lotti SET residuo = residuo - ? WHERE id = ?", (usa, l["id"]))
+        resto -= usa
+
+
 def _accredita_stateri(conn, uid, importo, tipo):
     if esegui(conn, "SELECT 1 AS ok FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone():
         esegui(conn, "UPDATE wallet_alx SET saldo = saldo + ? WHERE utente_id = ?", (importo, uid))
@@ -1058,6 +1110,7 @@ def _accredita_stateri(conn, uid, importo, tipo):
                (uid, importo, adesso_it().isoformat()))
     esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
            (uid, tipo, importo, adesso_it().isoformat()))
+    _nuovo_lotto(conn, uid, importo, tipo)
 
 
 def _banchetto_riuscito(conn, t):
@@ -2759,6 +2812,7 @@ UNIONE_TABELLE = (
     ("premi_traguardi", ("utente_id",)), ("promemoria_inviati", ("utente_id",)),
     ("push_iscrizioni", ("utente_id",)), ("ricordi_tavolo", ("utente_id",)),
     ("rimborsi_pendenti", ("utente_id",)), ("wallet_alx_mov", ("utente_id",)),
+    ("stateri_lotti", ("utente_id",)),
 )
 UNIONE_AUTORIFERIMENTI = (
     ("amici", "utente_id", "amico_id"), ("bloccati", "utente_id", "bloccato_id"),
@@ -3554,13 +3608,25 @@ def api_alexandria(metodo, percorso, corpo=None, con_chiave=False):
 @login_richiesto
 def wallet():
     conn = get_db()
-    r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (session["utente_id"],)).fetchone()
+    uid = session["utente_id"]
+    r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
     mov = []
+    scad = []
     if r:
+        _scadenze(conn, uid)
+        conn.commit()
+        r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
         mov = esegui(conn, "SELECT tipo, importo, creato_il FROM wallet_alx_mov WHERE utente_id = ? ORDER BY creato_il DESC LIMIT 10",
-                     (session["utente_id"],)).fetchall()
+                     (uid,)).fetchall()
+        for l in esegui(conn, "SELECT residuo, scade_il FROM stateri_lotti WHERE utente_id = ? AND residuo > 0 ORDER BY scade_il LIMIT 5",
+                        (uid,)).fetchall():
+            try:
+                g = datetime.fromisoformat(l["scade_il"]).strftime("%d/%m")
+            except (TypeError, ValueError):
+                continue
+            scad.append({"n": int(l["residuo"]), "data": g})
     conn.close()
-    return render_template("wallet_alx.html", aperto=r is not None,
+    return render_template("wallet_alx.html", aperto=r is not None, scadenze=scad,
                            saldo=int(r["saldo"] or 0) if r else 0, movimenti=mov)
 
 
@@ -3635,12 +3701,14 @@ def spendi_alx(conn, uid, importo, tipo="altro"):
     u = utente_per_id(conn, uid)
     if not u:
         return False, "Utente non trovato."
+    _scadenze(conn, uid)
     r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
     if not r:
         return False, "Apri il tuo Portafoglio dal menu per pagare in stateri."
     if int(r["saldo"] or 0) < int(importo):
         return False, "Stateri insufficienti nel tuo Portafoglio."
     esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (int(importo), uid))
+    _usa_lotti(conn, uid, importo)
     esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
            (uid, tipo, int(importo), adesso_it().isoformat()))
     esegui(conn, "INSERT INTO movimenti_alx (utente_id, tipo, importo, creato_il) VALUES (?, ?, ?, ?)",
@@ -4562,6 +4630,7 @@ def bonus_riscatta():
                (uid, st["importo"], adesso_it().isoformat()))
     esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, 'regalo', ?, ?)",
            (uid, st["importo"], adesso_it().isoformat()))
+    _nuovo_lotto(conn, uid, st["importo"], "regalo")
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "importo": st["importo"], "giorno": st["giorno"],
@@ -5349,6 +5418,16 @@ def esegui_promemoria():
         if _rimborsa_alx(conn, r["utente_id"], r["importo"], r["motivo"], salva_pendente=False):
             esegui(conn, "DELETE FROM rimborsi_pendenti WHERE id = ?", (r["id"],))
             esiti["rimborsi"] = esiti.get("rimborsi", 0) + 1
+    if 9 <= h < 21:
+        limite = (adesso_it() + timedelta(days=AVVISO_SCADENZA_GIORNI)).isoformat()
+        for r in esegui(conn, "SELECT utente_id, SUM(residuo) AS tot FROM stateri_lotti WHERE residuo > 0 AND avvisato = 0 AND scade_il < ? GROUP BY utente_id",
+                        (limite,)).fetchall():
+            notifica(conn, r["utente_id"], "wallet", "Portafoglio Stateri",
+                     "%d stateri scadono entro %d giorni: usali per i banchetti!" % (int(r["tot"]), AVVISO_SCADENZA_GIORNI),
+                     url_for("wallet"))
+            esegui(conn, "UPDATE stateri_lotti SET avvisato = 1 WHERE utente_id = ? AND avvisato = 0 AND scade_il < ?",
+                   (r["utente_id"], limite))
+        conn.commit()
     esiti["ricorrenti"] = crea_ricorrenze(conn)
     conn.commit()
 
