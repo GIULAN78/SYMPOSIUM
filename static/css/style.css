@@ -1972,3 +1972,14 @@ html[data-tema="scuro"] .cover-top{color:#ffd84d}
 html[data-tema="scuro"] #popup-premium .pp-box{background:#111;border-top-color:#ffd84d}
 html[data-tema="scuro"] #popup-premium h2,html[data-tema="scuro"] #popup-premium .pp-offerta,html[data-tema="scuro"] #popup-premium .pp-x{color:#fff}
 html[data-tema="scuro"] #popup-premium .pp-nota{color:#aaa}
+
+/* Leggibilita */
+html{font-size:118%}
+body,input,textarea,select,label,p,li,td,th,small,a,span{font-family:Georgia,'Times New Roman',serif;font-weight:600;line-height:1.5}
+small{font-size:.9em}
+.nav-utente a{color:#ffd04d;font-weight:700}
+.riga-mio{display:block;margin:0 0 10px;padding:12px 16px;border-radius:16px;border:2px solid #c8971f;background:#fffdf6;color:#0d2a78;text-decoration:none}
+.riga-mio strong{display:block;font-size:1.05rem}
+.riga-mio span{display:block;font-size:.9rem;color:#3a3f5a}
+#barra-in-basso .bb-t{width:46px}
+#barra-in-basso .bb-plus{width:58px}

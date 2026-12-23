@@ -4318,6 +4318,7 @@ ICONE_BARRA = {
     "notifiche": '<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
     "crea": '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     "chat": '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>',
+    "miei": '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
     "profilo": '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
 }
 ESCLUSI_BARRA = {None, "static", "service_worker", "accedi", "registrati", "esci",
@@ -4378,6 +4379,7 @@ def barra_in_basso(risposta):
             ep == "profilo_utente" and (request.view_args or {}).get("utente_id") == uid)
         attivo = {
             "cerca": ep in ("home", "mappa", "locali"),
+            "miei": ep == "miei_tavoli",
             "notifiche": ep == "notifiche",
             "crea": ep == "nuovo_tavolo",
             "chat": ep == "elenco_messaggi",
@@ -4393,6 +4395,7 @@ def barra_in_basso(risposta):
 
         html = ('<nav id="barra-in-basso">'
                 + tasto("cerca", url_for("home"), "Cerca banchetti")
+                + tasto("miei", url_for("miei_tavoli"), "I miei banchetti")
                 + tasto("notifiche", url_for("notifiche"), "Notifiche", n_not)
                 + tasto("crea", url_for("nuovo_tavolo"), "Crea un banchetto", 0, " bb-plus")
                 + tasto("chat", url_for("elenco_messaggi"), "Chat", n_msg)

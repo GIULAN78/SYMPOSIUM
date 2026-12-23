@@ -27,6 +27,23 @@
             {% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}
         {% endwith %}
 
+        {% set filtri_attivi = request.args.keys()|list|length > 0 %}
+        {% set mb = miei_banchetti_home() %}
+        {% if mb and not filtri_attivi %}
+        {% set t = mb[0] %}
+        <div class="riga-titolo"><h3 class="titolo-sezione">📅 I miei banchetti</h3><a class="link-tutti" href="{{ url_for('miei_tavoli') }}">Vedi tutti →</a></div>
+        <a class="hero-appuntamento" href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}"{% if t.foto_url %} style="background-image:url('{{ t.foto_url }}')"{% endif %}>
+            <span class="hero-vel"></span>
+            <span class="hero-top">🥂 {{ 'LO ORGANIZZI TU' if t.organizzatore_id == utente_id else 'STAI PARTECIPANDO' }}</span>
+            <span class="hero-chip">🗓️ {{ t.data_ora|data_it }}</span>
+            <span class="hero-titolo">{{ t.tema }}</span>
+            <span class="hero-sotto">👥 {{ t.iscritti }}/{{ t.posti_totali }} {% for a in iscritti_avatar(t.id) %}{{ avatar(a.foto_url, a.nome, 'avatar-sm') }}{% endfor %}</span>
+        </a>
+        {% for t2 in mb[1:] %}
+        <a class="riga-mio" href="{{ url_for('dettaglio_tavolo', tavolo_id=t2.id) }}"><strong>{{ t2.tema }}</strong><span>🗓️ {{ t2.data_ora|data_it }} · {{ 'organizzi tu' if t2.organizzatore_id == utente_id else 'partecipi' }}</span></a>
+        {% endfor %}
+        {% endif %}
+
         {% set lc = locali_carosello() %}
         {% if utente_nome and lc %}
         <div class="riga-titolo"><h3 class="titolo-sezione">Crea un banchetto</h3><a class="link-tutti" href="/locali">Tutti i locali →</a></div>
@@ -41,7 +58,6 @@
         {% endif %}
 
         <div class="toggle-vista"><a class="attivo" href="/">☰ Elenco</a><a href="/mappa">🗺️ Mappa</a></div>
-        {% set filtri_attivi = request.args.keys()|list|length > 0 %}
         <form class="form-ricerca" method="GET" action="{{ url_for('home') }}">
             <input type="text" name="q" value="{{ q }}" placeholder="Cerca per tema, locale, obiettivo...">
             <input type="text" name="citta" value="{{ citta }}" placeholder="Città">
@@ -110,19 +126,6 @@
             <button type="submit" class="btn-iscriviti">Cerca</button>
             {% if filtri_attivi %}<a class="link-dettaglio" href="{{ url_for('home') }}">Azzera</a>{% endif %}
         </form>
-
-        {% set mb = miei_banchetti_home() %}
-        {% if mb and not filtri_attivi %}
-        {% set t = mb[0] %}
-        <div class="riga-titolo"><h3 class="titolo-sezione">📅 Prossimo appuntamento</h3><a class="link-tutti" href="{{ url_for('miei_tavoli') }}">I miei banchetti →</a></div>
-        <a class="hero-appuntamento" href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}"{% if t.foto_url %} style="background-image:url('{{ t.foto_url }}')"{% endif %}>
-            <span class="hero-vel"></span>
-            <span class="hero-top">🥂 {{ 'LO ORGANIZZI TU' if t.organizzatore_id == utente_id else 'STAI PARTECIPANDO' }}</span>
-            <span class="hero-chip">🗓️ {{ t.data_ora|data_it }}</span>
-            <span class="hero-titolo">{{ t.tema }}</span>
-            <span class="hero-sotto">👥 {{ t.iscritti }}/{{ t.posti_totali }} {% for a in iscritti_avatar(t.id) %}{{ avatar(a.foto_url, a.nome, 'avatar-sm') }}{% endfor %}</span>
-        </a>
-        {% endif %}
 
         <h3 class="titolo-sezione">Selezionati per te</h3>
         <div class="chips-riga">
