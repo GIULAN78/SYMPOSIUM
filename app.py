@@ -665,6 +665,7 @@ def init_db():
             UNIQUE (tavolo_id, utente_id)
         )
     """)
+    aggiungi_colonna(conn, "assenze", "penale", "INTEGER DEFAULT 0")
     aggiungi_colonna(conn, "utenti", "premium", "INTEGER DEFAULT 0")
     aggiungi_colonna(conn, "tavoli", "esclusivo", "INTEGER DEFAULT 0")
     aggiungi_colonna(conn, "tavoli", "mood", "TEXT")
@@ -7130,13 +7131,21 @@ def segna_assenza(tavolo_id, utente_target):
         conn.close()
         abort(400)
 
-    esistente = esegui(conn, "SELECT id FROM assenze WHERE tavolo_id = ? AND utente_id = ?", (tavolo_id, utente_target)).fetchone()
+    esistente = esegui(conn, "SELECT id, COALESCE(penale, 0) AS penale FROM assenze WHERE tavolo_id = ? AND utente_id = ?",
+                       (tavolo_id, utente_target)).fetchone()
     if esistente:
         esegui(conn, "DELETE FROM assenze WHERE id = ?", (esistente["id"],))
+        if int(esistente["penale"]) > 0:
+            _rimborsa_alx(conn, utente_target, esistente["penale"], "assenza rimossa")
         flash("Assenza rimossa.")
     else:
-        esegui(conn, "INSERT INTO assenze (tavolo_id, utente_id, creato_il) VALUES (?, ?, ?)",
-               (tavolo_id, utente_target, datetime.now().isoformat()))
+        tolti = _penale(conn, utente_target, 40)
+        esegui(conn, "INSERT INTO assenze (tavolo_id, utente_id, creato_il, penale) VALUES (?, ?, ?, ?)",
+               (tavolo_id, utente_target, datetime.now().isoformat(), tolti))
+        esegui(conn, "UPDATE utenti SET streak_bonus = 0 WHERE id = ?", (utente_target,))
+        if tolti:
+            notifica(conn, utente_target, "wallet", "Assenza segnata",
+                     "Ti è stata segnata un'assenza: %d stateri tolti." % tolti, url_for("wallet"))
         flash("Assenza segnata.")
     conn.commit()
     conn.close()
@@ -8377,6 +8386,27 @@ def iscriviti(tavolo_id):
     return redirect(request.referrer or url_for("home"))
 
 
+def _ore_mancanti(data_ora):
+    try:
+        return (datetime.fromisoformat(str(data_ora)) - adesso_it()).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return None
+
+
+def _penale(conn, uid, importo):
+    importo = int(importo)
+    if importo <= 0 or e_admin(conn, uid):
+        return 0
+    r = esegui(conn, "SELECT saldo FROM wallet_alx WHERE utente_id = ?", (uid,)).fetchone()
+    tolti = min(importo, int(r["saldo"] or 0)) if r else 0
+    if tolti > 0:
+        esegui(conn, "UPDATE wallet_alx SET saldo = saldo - ? WHERE utente_id = ?", (tolti, uid))
+        _usa_lotti(conn, uid, tolti)
+        esegui(conn, "INSERT INTO wallet_alx_mov (utente_id, tipo, importo, creato_il) VALUES (?, 'penale', ?, ?)",
+               (uid, tolti, adesso_it().isoformat()))
+    return tolti
+
+
 @app.route("/tavolo/<int:tavolo_id>/annulla", methods=["POST"])
 @login_richiesto
 def annulla_iscrizione(tavolo_id):
@@ -8400,6 +8430,10 @@ def annulla_iscrizione(tavolo_id):
         esegui(conn,
                "DELETE FROM iscrizioni WHERE tavolo_id = ? AND utente_id = ?",
                (tavolo_id, session["utente_id"]))
+        _ore = _ore_mancanti(_tt["data_ora"])
+        penale = 0
+        if _ore is not None and 0 < _ore <= 24:
+            penale = _penale(conn, session["utente_id"], 5 if _ore > 6 else (15 if _ore > 1 else 25))
         if _tardi and not esegui(conn, "SELECT 1 AS ok FROM assenze WHERE tavolo_id = ? AND utente_id = ?",
                                  (tavolo_id, session["utente_id"])).fetchone():
             esegui(conn, "INSERT INTO assenze (tavolo_id, utente_id, creato_il) VALUES (?, ?, ?)",
@@ -8410,7 +8444,8 @@ def annulla_iscrizione(tavolo_id):
                  url_for("dettaglio_tavolo", tavolo_id=tavolo_id), session["utente_id"])
         promuovi_coda(conn, tavolo_id)
         conn.commit()
-        flash("Hai annullato a meno di 6 ore dalla serata: conta come assenza." if _tardi else "Iscrizione annullata.")
+        flash(("Hai annullato a meno di 6 ore dalla serata: conta come assenza." if _tardi else "Iscrizione annullata.")
+              + (" Penale: %d stateri." % penale if penale else ""))
     conn.close()
     return redirect(url_for("dettaglio_tavolo", tavolo_id=tavolo_id))
 
@@ -8435,6 +8470,17 @@ def elimina_tavolo(tavolo_id):
             flash("Ti sono stati restituiti %d stateri." % _importo)
         else:
             flash("Gli stateri pagati ti verranno restituiti a breve.")
+    pen = 0
+    _ore = _ore_mancanti(tavolo["data_ora"])
+    _altri = esegui(conn, "SELECT utente_id FROM iscrizioni WHERE tavolo_id = ? AND utente_id != ?",
+                    (tavolo_id, session["utente_id"])).fetchall()
+    if _ore is not None and _ore > 0 and _altri:
+        for a in _altri:
+            notifica(conn, a["utente_id"], "annullo", tavolo["tema"] or "Banchetto",
+                     "L'organizzatore ha annullato il banchetto: gli stateri di ingresso ti vengono restituiti.",
+                     url_for("home"))
+        if _ore <= 48:
+            pen = _penale(conn, session["utente_id"], 20 if _ore > 24 else 50)
     if str(tavolo["data_ora"]) > adesso_it().replace(tzinfo=None).isoformat(timespec="minutes"):
         for q in esegui(conn, "SELECT utente_id, importo FROM quote_ingresso WHERE tavolo_id = ?", (tavolo_id,)).fetchall():
             _rimborsa_alx(conn, q["utente_id"], q["importo"], "banchetto «" + (tavolo["tema"] or "") + "» eliminato")
@@ -8451,7 +8497,7 @@ def elimina_tavolo(tavolo_id):
     esegui(conn, "DELETE FROM tavoli WHERE id = ?", (tavolo_id,))
     conn.commit()
     conn.close()
-    flash("Banchetto eliminato.")
+    flash("Banchetto eliminato." + (" Penale: %d stateri." % pen if pen else ""))
     return redirect(url_for("home"))
 
 
