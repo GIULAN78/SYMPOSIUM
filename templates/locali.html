@@ -48,10 +48,15 @@
 
         <div class="lista-tavoli">
             {% for r in risultati %}
-            <div class="card-tavolo">
+            {% set bs = con_banchetti.get(r.nome|lower) %}
+            <div class="card-tavolo{% if bs %} con-banchetti{% endif %}">
                 <div class="corpo-card">
-                    <h2>{{ r.nome }}</h2>
+                    <h2>{% if bs %}🏛️ {% endif %}{{ r.nome }}</h2>
                     <p>{{ r.tipo }}{% if r.indirizzo %} · 📍 {{ r.indirizzo }}, {{ r.comune or citta }}{% endif %}</p>
+                    {% if bs %}
+                    <p class="banchetti-qui">🥂 {{ bs|length }} {{ 'banchetto' if bs|length == 1 else 'banchetti' }} in programma:</p>
+                    {% for b in bs[:3] %}<a class="link-banchetto" href="{{ url_for('dettaglio_tavolo', tavolo_id=b.id) }}">{{ b.tema }} · {{ b.data_ora|data_it }}</a>{% endfor %}
+                    {% endif %}
                     <a class="btn-nuovo" href="{{ url_for('nuovo_tavolo', locale=r.nome, citta=(r.comune or citta), lat=r.lat, lng=r.lng) }}">+ Crea un banchetto qui</a>
                 </div>
             </div>

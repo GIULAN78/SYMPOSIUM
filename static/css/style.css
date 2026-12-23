@@ -1983,3 +1983,9 @@ small{font-size:.9em}
 .riga-mio span{display:block;font-size:.9rem;color:#3a3f5a}
 #barra-in-basso .bb-t{width:46px}
 #barra-in-basso .bb-plus{width:58px}
+
+/* Locali con banchetti: colori invertiti */
+.card-tavolo.con-banchetti{background:#0d2a78;border:2px solid #ffd04d}
+.card-tavolo.con-banchetti h2,.card-tavolo.con-banchetti p{color:#ffd04d}
+.card-tavolo.con-banchetti .banchetti-qui{color:#fff;margin-top:6px}
+.card-tavolo.con-banchetti .link-banchetto{display:block;margin:4px 0;padding:8px 12px;border-radius:12px;background:#ffd04d;color:#0d2a78;text-decoration:none;font-weight:700}

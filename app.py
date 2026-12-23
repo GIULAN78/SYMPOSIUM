@@ -1925,8 +1925,23 @@ def locali():
         risultati, errore = cerca_locali(nome, citta, tipo)
     elif nome:
         errore = "Indica anche la città in cui cercare."
+    con_banchetti = {}
+    try:
+        conn = get_db()
+        righe = esegui(conn, """
+            SELECT t.id, t.tema, t.data_ora, l.nome AS locale_nome
+            FROM tavoli t JOIN locali l ON l.id = t.locale_id
+            WHERE t.data_ora >= ? AND COALESCE(t.a_casa, 0) = 0
+            ORDER BY t.data_ora ASC
+        """, (adesso_it().replace(tzinfo=None).isoformat(timespec="minutes"),)).fetchall()
+        conn.close()
+        for x in righe:
+            con_banchetti.setdefault((x["locale_nome"] or "").strip().lower(), []).append(
+                {"id": x["id"], "tema": x["tema"], "data_ora": x["data_ora"]})
+    except Exception:
+        con_banchetti = {}
     return render_template("locali.html", nome=nome, citta=citta, tipo=tipo,
-                           tipi=TIPI_LOCALE, risultati=risultati, errore=errore)
+                           tipi=TIPI_LOCALE, risultati=risultati, errore=errore, con_banchetti=con_banchetti)
 
 
 @app.route("/tavolo/<int:tavolo_id>/preferito", methods=["POST"])
