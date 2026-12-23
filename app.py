@@ -719,6 +719,7 @@ def init_db():
     aggiungi_colonna(conn, "utenti", "id_alexandria", "BIGINT")
     aggiungi_colonna(conn, "utenti", "premium_fino", "TEXT")
     aggiungi_colonna(conn, "utenti", "banner_nascosto_fino", "TEXT")
+    aggiungi_colonna(conn, "utenti", "unisci_nascosto", "INTEGER DEFAULT 0")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS feedback_app (
             id {pk},
@@ -2836,6 +2837,7 @@ def unisci_account(conn, destino, origine):
         nuovi["google_id"] = g_id
     if f_id:
         nuovi["facebook_id"] = f_id
+    nuovi["unisci_nascosto"] = 1
     if nuovi:
         imposta = ", ".join(f"{k} = ?" for k in nuovi)
         esegui(conn, f"UPDATE utenti SET {imposta} WHERE id = ?", tuple(nuovi.values()) + (destino,))
@@ -2846,6 +2848,16 @@ def _link_base():
     if base.startswith("http://") and "localhost" not in base and "127.0.0.1" not in base:
         base = "https://" + base[len("http://"):]
     return base
+
+
+@app.route("/impostazioni/unisci/nascondi", methods=["POST"])
+@login_richiesto
+def unisci_nascondi():
+    conn = get_db()
+    esegui(conn, "UPDATE utenti SET unisci_nascosto = 1 WHERE id = ?", (session["utente_id"],))
+    conn.commit()
+    conn.close()
+    return ("", 204)
 
 
 @app.route("/impostazioni/unisci", methods=["GET", "POST"])
@@ -5851,7 +5863,12 @@ def banner_notifiche(risposta):
         testo = risposta.get_data(as_text=True)
         if "<main>" not in testo:
             return risposta
-        html = render_template("_notifiche_banner.html") + render_template("_unisci_banner.html")
+        html = render_template("_notifiche_banner.html")
+        _c = get_db()
+        _r = esegui(_c, "SELECT COALESCE(unisci_nascosto, 0) AS n FROM utenti WHERE id = ?", (session["utente_id"],)).fetchone()
+        _c.close()
+        if not (_r and _r["n"]):
+            html += render_template("_unisci_banner.html")
         risposta.set_data(testo.replace("<main>", "<main>" + html, 1))
     except Exception:
         pass

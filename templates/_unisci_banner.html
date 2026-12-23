@@ -12,6 +12,7 @@
     if (!gia) { box.style.display = "block"; }
     document.getElementById("unisci-chiudi").addEventListener("click", function () {
         try { localStorage.setItem("symUnisciChiuso", "1"); } catch (e) {}
+        try { fetch("/impostazioni/unisci/nascondi", { method: "POST", credentials: "same-origin" }); } catch (e) {}
         box.style.display = "none";
     });
 })();
