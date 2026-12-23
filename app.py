@@ -6,6 +6,8 @@ from functools import wraps
 from PIL import Image, ImageOps, UnidentifiedImageError
 from zoneinfo import ZoneInfo
 import sqlite3
+import threading
+import time
 import os
 from tipologie import GRUPPI as GRUPPI_TIPOLOGIE, TIPOLOGIE_PER_SLUG
 from interessi import GRUPPI_INTERESSI, LINGUE
@@ -125,9 +127,78 @@ def file_troppo_grande(e):
     return redirect(request.referrer or url_for("home"))
 
 
+_POOL = None
+_POOL_BLOCCO = threading.Lock()
+_POOL_USO = {}
+
+
+class _ConnPool:
+    def __init__(self, conn, pool):
+        self._c = conn
+        self._p = pool
+        self._chiusa = False
+
+    def cursor(self, *a, **k):
+        return self._c.cursor(*a, **k)
+
+    def commit(self):
+        self._c.commit()
+
+    def rollback(self):
+        self._c.rollback()
+
+    def __getattr__(self, nome):
+        return getattr(self._c, nome)
+
+    def close(self):
+        if self._chiusa:
+            return
+        self._chiusa = True
+        try:
+            if self._p is None:
+                self._c.close()
+                return
+            self._c.rollback()
+            _POOL_USO[id(self._c)] = time.time()
+            self._p.putconn(self._c)
+        except Exception:
+            try:
+                self._p.putconn(self._c, close=True)
+            except Exception:
+                pass
+
+
+def _pg_connetti():
+    global _POOL
+    if _POOL is None:
+        with _POOL_BLOCCO:
+            if _POOL is None:
+                from psycopg2.pool import ThreadedConnectionPool
+                _POOL = ThreadedConnectionPool(1, 8, DATABASE_URL, cursor_factory=RealDictCursor)
+    try:
+        c = _POOL.getconn()
+    except Exception:
+        return _ConnPool(psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor), None)
+    try:
+        if c.closed:
+            raise RuntimeError("chiusa")
+        if time.time() - _POOL_USO.get(id(c), 0) > 20:
+            cur = c.cursor()
+            cur.execute("SELECT 1")
+            cur.close()
+            c.rollback()
+    except Exception:
+        try:
+            _POOL.putconn(c, close=True)
+        except Exception:
+            pass
+        return _ConnPool(psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor), None)
+    return _ConnPool(c, _POOL)
+
+
 def get_db():
     if USA_PG:
-        return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+        return _pg_connetti()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
