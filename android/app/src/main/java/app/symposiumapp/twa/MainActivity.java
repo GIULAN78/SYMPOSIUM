@@ -8,12 +8,21 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
 
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> scelta;
     private String originGeo;
     private GeolocationPermissions.Callback cbGeo;
+    private LinearLayout splash;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -22,6 +31,23 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xFF143B8F);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        splash = new LinearLayout(this);
+        splash.setOrientation(LinearLayout.VERTICAL);
+        splash.setGravity(Gravity.CENTER);
+        splash.setBackgroundColor(0xFF143B8F);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        int dp = (int) (120 * getResources().getDisplayMetrics().density);
+        splash.addView(logo, new LinearLayout.LayoutParams(dp, dp));
+        TextView nome = new TextView(this);
+        nome.setText("Symposium");
+        nome.setTextColor(0xFFFFD04D);
+        nome.setTextSize(28);
+        nome.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        nome.setGravity(Gravity.CENTER);
+        splash.addView(nome, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
+        new Handler(Looper.getMainLooper()).postDelayed(this::nascondiSplash, 12000);
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v, i) -> {
             v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(),
@@ -35,6 +61,12 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " SymposiumApp/1.0");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String u) { nascondiSplash(); }
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) nascondiSplash();
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String h = r.getUrl().getHost();
@@ -53,17 +85,23 @@ public class MainActivity extends Activity {
             }
             @Override
             public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback cb) {
-                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                     cb.invoke(o, true, false);
                 } else {
                     originGeo = o; cbGeo = cb;
-                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION}, 8);
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 8);
                 }
             }
         });
         Uri d = getIntent() != null ? getIntent().getData() : null;
         web.loadUrl(d != null ? d.toString() : "https://symposiumapp.app/");
+    }
+
+    private void nascondiSplash() {
+        if (splash == null) return;
+        final View sp = splash;
+        splash = null;
+        sp.animate().alpha(0f).setDuration(250).withEndAction(() -> sp.setVisibility(View.GONE));
     }
 
     @Override
