@@ -981,7 +981,7 @@ main > .riga-org {
     --notte-chiaro: #0f2468;
     --oro: #ffd04d;
     --oro-chiaro: #fff08a;
-    --avorio: #fffdf6;
+    --avorio: #f2e8cc;
     --avorio-scuro: #c3d9f2;
     --bordeaux: #c4264a;
     --testo: #0a2f5c;
@@ -1094,7 +1094,7 @@ header::after {
     --notte-chiaro: #2a63d8;
     --oro: #ffd04d;
     --oro-chiaro: #ffe27a;
-    --avorio: #fffdf6;
+    --avorio: #f2e8cc;
     --avorio-scuro: #efe6cc;
     --bordeaux: #d6335a;
     --testo: #0f2468;
@@ -1238,7 +1238,7 @@ h1, h2, h3, .titolo-sezione, .etichetta, .badge, .titolo-fasce {
     --notte-chiaro: #2a63d8;
     --oro: #ffd04d;
     --oro-chiaro: #ffe27a;
-    --avorio: #fffdf6;
+    --avorio: #f2e8cc;
     --avorio-scuro: #efe6cc;
     --testo: #0f2468;
     --onda: #4a86f0;
@@ -1291,7 +1291,7 @@ header::after {
     padding: 0.55rem;
     border-radius: 8px;
     border: 2px solid var(--oro);
-    background: #fffdf6;
+    background: #f2e8cc;
     color: var(--testo);
     font-family: inherit;
     font-weight: 700;
@@ -1315,7 +1315,7 @@ header::after {
     border: 3px solid var(--oro);
     border-radius: 12px;
     overflow: hidden;
-    background: #fffdf6;
+    background: #f2e8cc;
 }
 
 .riquadro-tipologia img {
@@ -1383,7 +1383,7 @@ header::after {
     padding: 0.2rem 0.7rem;
     border: 2px solid var(--oro);
     border-radius: 14px;
-    background: #fffdf6;
+    background: #f2e8cc;
     color: var(--testo);
     font-size: 0.85rem;
 }
@@ -1451,7 +1451,7 @@ header h1 {
 }
 
 .card-tavolo, .stat-card {
-    background: #fffdf6;
+    background: #f2e8cc;
     border: 2px solid #c8971f;
     border-left: 6px solid #e0b030;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
@@ -1509,7 +1509,7 @@ header h1 {
     padding: 0.5rem 0.6rem;
     margin: 0.4rem 0;
     border-radius: 10px;
-    background: #fffdf6;
+    background: #f2e8cc;
     border: 2px solid var(--oro);
     color: var(--testo);
 }
@@ -1607,7 +1607,7 @@ header h1 {
 
 /* Gradi Ospite ed Eroe */
 .badge-ospite, .ospite {
-    background: #fffdf6;
+    background: #f2e8cc;
     color: #0f2468;
     border: 1px solid #c8971f;
 }
@@ -1660,7 +1660,7 @@ header h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fffdf6;
+    background: #f2e8cc;
     color: #0f2468;
     font-weight: 700;
 }
@@ -1732,7 +1732,7 @@ details.altre-opzioni summary {
 .banner-preset {
     margin: 1rem 0;
     padding: 0.9rem 1rem;
-    background: #fffdf6;
+    background: #f2e8cc;
     border: 2px solid var(--oro);
     border-radius: 12px;
 }
@@ -1961,7 +1961,7 @@ html[data-tema="scuro"] .cover-chip{color:#111}
 html[data-tema="scuro"] .cover-top{color:#ffd84d}
 
 #popup-premium{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-#popup-premium .pp-box{position:relative;width:100%;max-width:560px;background:#fffdf6;border-radius:28px 28px 0 0;padding:34px 22px 26px;text-align:center;border-top:3px solid #c8971f}
+#popup-premium .pp-box{position:relative;width:100%;max-width:560px;background:#f2e8cc;border-radius:28px 28px 0 0;padding:34px 22px 26px;text-align:center;border-top:3px solid #c8971f}
 #popup-premium h2{margin:10px 0 18px;font-size:1.6rem;line-height:1.2;color:#0d2a78}
 #popup-premium .pp-x{position:absolute;top:12px;right:16px;background:none;border:0;font-size:1.5rem;color:#0d2a78;cursor:pointer}
 #popup-premium .pp-offerta{position:relative;border:2px solid #c8971f;border-radius:22px;padding:30px 16px 18px;margin:0 0 20px;color:#0d2a78}
@@ -1978,7 +1978,7 @@ html{font-size:118%}
 body,input,textarea,select,label,p,li,td,th,small,a,span{font-family:Georgia,'Times New Roman',serif;font-weight:600;line-height:1.5}
 small{font-size:.9em}
 .nav-utente a{color:#ffd04d;font-weight:700}
-.riga-mio{display:block;margin:0 0 10px;padding:12px 16px;border-radius:16px;border:2px solid #c8971f;background:#fffdf6;color:#0d2a78;text-decoration:none}
+.riga-mio{display:block;margin:0 0 10px;padding:12px 16px;border-radius:16px;border:2px solid #c8971f;background:#f2e8cc;color:#0d2a78;text-decoration:none}
 .riga-mio strong{display:block;font-size:1.05rem}
 .riga-mio span{display:block;font-size:.9rem;color:#3a3f5a}
 #barra-in-basso .bb-t{width:46px}
