@@ -4444,7 +4444,7 @@ def popup_premium(risposta):
             return risposta
         html = ('<div id="popup-premium" role="dialog" aria-modal="true"><div class="pp-box">'
                 '<button type="button" class="pp-x" aria-label="Chiudi" onclick="ppChiudi()">✕</button>'
-                '<h2>Ti stai divertendo su Symposium? 🥳</h2>'
+                '<h2>Vuoi vivere più banchetti? 🍷</h2>'
                 '<div class="pp-offerta"><span class="pp-tag">Premium</span>'
                 '<p>Passa a <b>Premium</b> e vivi più banchetti, con più vantaggi.</p></div>'
                 '<a class="pp-btn" href="' + url_for("pagina_premium") + '">Continua · ' + str(costo) + ' stateri al mese</a>'
