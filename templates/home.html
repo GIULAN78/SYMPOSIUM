@@ -185,7 +185,7 @@
                     {% else %}
                     <form action="{{ url_for('iscriviti', tavolo_id=t.id) }}" method="POST">
                         <button type="submit" class="btn-iscriviti">
-                            {% if t.iscritti >= t.posti_totali %}📋 Completo · Lista d'attesa{% elif t.su_richiesta %}✋ Chiedi di partecipare{% else %}Prendi posto{% endif %}
+                            {% if t.iscritti >= t.posti_totali %}📋 Completo · Lista d'attesa{% elif t.su_richiesta %}✋ Chiedi di partecipare{% else %}Prendi posto{% set c = costo_ingresso_t(t) %}{% if c %} · {{ c }} stateri{% endif %}{% endif %}
                         </button>
                     </form>
                     {% endif %}

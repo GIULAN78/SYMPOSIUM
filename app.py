@@ -365,6 +365,15 @@ def init_db():
         )
     """)
     esegui(conn, f"""
+        CREATE TABLE IF NOT EXISTS quote_ingresso (
+            id {pk},
+            tavolo_id INTEGER,
+            utente_id INTEGER,
+            importo INTEGER,
+            creato_il TEXT
+        )
+    """)
+    esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS stateri_lotti (
             id {pk},
             utente_id INTEGER,
@@ -3378,6 +3387,8 @@ PULIZIA_UTENTE = (
     ("feedback_app", "utente_id = ?"),
     ("reset_password", "utente_id = ?"),
     ("iscrizioni", "utente_id = ?"),
+    ("quote_ingresso", "utente_id = ?"),
+    ("stateri_lotti", "utente_id = ?"),
     ("unioni_account", "destino_id = ? OR origine_id = ?"),
 )
 
@@ -8193,6 +8204,47 @@ def modello_elimina(mid):
     return redirect(url_for("modelli"))
 
 
+def _profilo_costi(uid):
+    c = getattr(request, "_profilo_costi", None)
+    if c is None or c["uid"] != uid:
+        info = info_badge(uid)
+        conn = get_db()
+        ass60 = esegui(conn, "SELECT COUNT(*) AS n FROM assenze WHERE utente_id = ? AND creato_il >= ?",
+                       (uid, (adesso_it() - timedelta(days=60)).isoformat())).fetchone()["n"]
+        adm = e_admin(conn, uid)
+        conn.close()
+        c = {"uid": uid, "serate": info["serate"], "assenze": info["assenze"], "ass60": int(ass60), "admin": bool(adm)}
+        request._profilo_costi = c
+    return c
+
+
+def _costo_ingresso(uid, data_ora):
+    pr = _profilo_costi(uid)
+    if pr["admin"]:
+        return 0
+    if pr["assenze"] == 0 and (pr["serate"] == 0 or pr["serate"] >= 5):
+        return 0
+    try:
+        ore = (datetime.fromisoformat(str(data_ora)) - adesso_it()).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return 0
+    base = 0 if ore > 24 else (5 if ore > 6 else 10)
+    return base + min(20, 5 * pr["ass60"])
+
+
+def _costo_ingresso_t(t):
+    uid = session.get("utente_id")
+    if not uid:
+        return 0
+    try:
+        return _costo_ingresso(uid, t["data_ora"])
+    except Exception:
+        return 0
+
+
+app.jinja_env.globals["costo_ingresso_t"] = _costo_ingresso_t
+
+
 @app.route("/tavolo/<int:tavolo_id>/iscriviti", methods=["POST"])
 @login_richiesto
 def iscriviti(tavolo_id):
@@ -8284,6 +8336,18 @@ def iscriviti(tavolo_id):
             conn.rollback()
         conn.close()
         return redirect(request.referrer or url_for("home"))
+    costo = 0
+    if tavolo["iscritti"] < tavolo["posti_totali"] and extra["organizzatore_id"] != uid_r:
+        _d = esegui(conn, "SELECT data_ora FROM tavoli WHERE id = ?", (tavolo_id,)).fetchone()
+        costo = _costo_ingresso(uid_r, _d["data_ora"] if _d else None)
+        if costo > 0:
+            ok_s, msg_s = spendi_alx(conn, uid_r, costo, "ingresso")
+            if not ok_s:
+                conn.close()
+                flash("Per prendere posto adesso servono %d stateri. %s" % (costo, msg_s))
+                return redirect(request.referrer or url_for("home"))
+            esegui(conn, "INSERT INTO quote_ingresso (tavolo_id, utente_id, importo, creato_il) VALUES (?, ?, ?, ?)",
+                   (tavolo_id, uid_r, costo, adesso_it().isoformat()))
     if tavolo["iscritti"] < tavolo["posti_totali"]:
         try:
             esegui(conn,
@@ -8305,6 +8369,8 @@ def iscriviti(tavolo_id):
                              "Il banchetto è confermato: è stato raggiunto il numero minimo di partecipanti",
                              link_t)
             conn.commit()
+            if costo > 0:
+                flash("Hai preso posto: %d stateri di ingresso." % costo)
         except IntegrityError:
             conn.rollback()
     conn.close()
@@ -8369,6 +8435,10 @@ def elimina_tavolo(tavolo_id):
             flash("Ti sono stati restituiti %d stateri." % _importo)
         else:
             flash("Gli stateri pagati ti verranno restituiti a breve.")
+    if str(tavolo["data_ora"]) > adesso_it().replace(tzinfo=None).isoformat(timespec="minutes"):
+        for q in esegui(conn, "SELECT utente_id, importo FROM quote_ingresso WHERE tavolo_id = ?", (tavolo_id,)).fetchall():
+            _rimborsa_alx(conn, q["utente_id"], q["importo"], "banchetto «" + (tavolo["tema"] or "") + "» eliminato")
+    esegui(conn, "DELETE FROM quote_ingresso WHERE tavolo_id = ?", (tavolo_id,))
     esegui(conn, "DELETE FROM richieste WHERE tavolo_id = ?", (tavolo_id,))
     esegui(conn, "DELETE FROM preferiti WHERE tavolo_id = ?", (tavolo_id,))
     esegui(conn, "DELETE FROM messaggi WHERE tavolo_id = ?", (tavolo_id,))

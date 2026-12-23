@@ -29,7 +29,7 @@
         {% if scadenze %}<div class="card-tavolo"><div class="corpo-card"><p class="nota"><strong>⏳ Stateri in scadenza</strong></p>{% for s in scadenze %}<p class="interessi">{{ s.n }} {{ 'statere' if s.n == 1 else 'stateri' }} entro il {{ s.data }}</p>{% endfor %}<p class="nota">Gli stateri regalati hanno una scadenza: usali per i banchetti prima che scadano. Quelli acquistati non scadono mai.</p></div></div>{% endif %}
         <h3 class="titolo-sezione">Ultimi movimenti</h3>
         {% if not movimenti %}<p class="vuoto">Nessun movimento per ora.</p>{% endif %}
-        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'scadenza': 'Stateri scaduti', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco', 'premio': 'Premio banchetti', 'invito': 'Invito amico'} %}
+        {% set nomi = {'ricarica': 'Ricarica', 'premium': 'Premium', 'banchetto_dei': 'Banchetto degli dei', 'inviti': 'Inviti in più', 'rimborso': 'Rimborso', 'ingresso': 'Ingresso al banchetto', 'scadenza': 'Stateri scaduti', 'evidenza': 'Banchetto in evidenza', 'regalo': 'Regalo di Bacco', 'premio': 'Premio banchetti', 'invito': 'Invito amico'} %}
         {% for m in movimenti %}
         <div class="riga-invito"><div class="info-part">
             <strong>{{ nomi.get(m.tipo, m.tipo) }}</strong>
@@ -37,7 +37,8 @@
         </div></div>
         {% endfor %}
         {% endif %}
-        <h3 class="titolo-sezione">Come guadagnare stateri</h3><div class="card-tavolo"><div class="corpo-card"><p class="interessi">🔔 <strong>Ogni giorno</strong>: da 1 a 3 stateri con le notifiche attive (più tipi tieni attivi, più ne ricevi). 7 giorni di fila +10, 30 giorni di fila +50.</p><p class="interessi">🍷 <strong>Organizza un banchetto riuscito</strong>: 60 stateri, di più man mano che sali di livello.</p><p class="interessi">🎁 <strong>Invita un amico</strong>: 30 stateri a testa.</p><p class="nota">Se disattivi le notifiche non ricevi gli stateri del giorno. Gli stateri regalati scadono: dopo 14 giorni quelli del giorno, dopo 60 quelli dei banchetti.</p><p><a class="link-dettaglio" href="{{ url_for('promemoria_pref') }}">Gestisci le notifiche</a></p></div></div>
+        <h3 class="titolo-sezione">Come guadagnare stateri</h3><div class="card-tavolo"><div class="corpo-card"><p class="interessi">🔔 <strong>Ogni giorno</strong>: da 1 a 3 stateri con le notifiche attive (più tipi tieni attivi, più ne ricevi). 7 giorni di fila +10, 30 giorni di fila +50.</p><p class="interessi">🍷 <strong>Organizza un banchetto riuscito</strong>: 60 stateri, di più man mano che sali di livello.</p><p class="interessi">🎁 <strong>Invita un amico</strong>: 30 stateri a testa.</p><p class="interessi">🪑 <strong>Prendere posto</strong>: gratis se prenoti con più di 24 ore di anticipo; 5 stateri tra 24 e 6 ore prima, 10 nelle ultime 6 ore, più 5 per ogni assenza degli ultimi 60 giorni. Il primo banchetto e chi ha 5 serate senza assenze entrano sempre gratis.</p>
+ <p class="nota">Se disattivi le notifiche non ricevi gli stateri del giorno. Gli stateri regalati scadono: dopo 14 giorni quelli del giorno, dopo 60 quelli dei banchetti.</p><p><a class="link-dettaglio" href="{{ url_for('promemoria_pref') }}">Gestisci le notifiche</a></p></div></div>
         <p class="nota">Rimborsi, premi ed eventuali resti sono accreditati qui in stateri.</p>
         <p><a class="link-dettaglio" href="{{ url_for('invita_amico') }}">🎁 Invita un amico: {{ 30 }} stateri a testa</a></p>
     </main>
