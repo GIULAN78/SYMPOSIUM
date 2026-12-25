@@ -1,0 +1,49 @@
+{% from "_macro.html" import avatar %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Persone incontrate - Symposium</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0d2a78">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:ital,wght@0,700;1,700&display=swap">
+</head>
+<body>
+    <header>
+        <h1><a class="logo-link" href="{{ url_for('home') }}">Symposium</a></h1>
+    </header>
+    <main>
+        {% with messaggi = get_flashed_messages() %}{% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}{% endwith %}
+        <p><a href="{{ url_for('amici') }}">← Amici</a></p>
+        <h3 class="titolo-sezione">🍷 Persone incontrate</h3>
+        {% if not gruppi %}<p class="vuoto">Dopo il tuo primo banchetto troverai qui le persone che hai incontrato, per aggiungerle agli amici o bloccarle.</p>{% endif %}
+        {% for g in gruppi %}
+        <h4 class="titolo-sezione"><a class="titolo-link" href="{{ url_for('dettaglio_tavolo', tavolo_id=g.id) }}">{{ g.tema }}</a> <small>{{ g.data }}</small></h4>
+        <div class="lista-partecipanti">
+            {% for a in g.altri %}
+            <div class="partecipante riga-partecipante">
+                {{ avatar(a.foto_url, a.nome) }}
+                <div class="info-part">
+                    <a class="titolo-link" href="{{ url_for('profilo_utente', utente_id=a.id) }}"><strong>{{ a.nome }}</strong></a>
+                </div>
+                {% if a.id not in bloccati_ids %}
+                <form action="{{ url_for('amico', altro_id=a.id) }}" method="POST">
+                    <input type="hidden" name="ritorno" value="incontrati">
+                    <button type="submit" class="btn-piccolo">{{ 'Rimuovi amico' if a.id in amici_ids else '➕ Amico' }}</button>
+                </form>
+                {% endif %}
+                <form action="{{ url_for('blocca', altro_id=a.id) }}" method="POST">
+                    <input type="hidden" name="ritorno" value="incontrati">
+                    <button type="submit" class="btn-piccolo">{{ 'Sblocca' if a.id in bloccati_ids else '🚫 Blocca' }}</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </main>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js"); }</script>
+</body>
+</html>

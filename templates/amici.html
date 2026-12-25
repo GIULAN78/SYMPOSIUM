@@ -22,6 +22,7 @@
             {% for m in messaggi %}<p class="flash">{{ m }}</p>{% endfor %}
         {% endwith %}
 
+        <p><a class="btn-nuovo" href="{{ url_for('incontrati') }}">🍷 Persone incontrate ai banchetti</a></p>
         <h3 class="titolo-sezione">👥 I tuoi amici</h3>
         {% if not amici %}
             <p class="vuoto">Non hai ancora amici. Aprendo il profilo di un partecipante puoi aggiungerlo.</p>

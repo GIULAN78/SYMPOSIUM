@@ -2175,7 +2175,7 @@ def amico(altro_id):
         flash("Utente aggiunto agli amici.")
     conn.commit()
     conn.close()
-    return redirect(url_for("profilo_utente", utente_id=altro_id))
+    return redirect(url_for("incontrati") if request.form.get("ritorno") == "incontrati" else url_for("profilo_utente", utente_id=altro_id))
 
 
 @app.route("/utente/<int:altro_id>/blocca", methods=["POST"])
@@ -2201,7 +2201,7 @@ def blocca(altro_id):
         flash("Utente bloccato.")
     conn.commit()
     conn.close()
-    return redirect(url_for("profilo_utente", utente_id=altro_id))
+    return redirect(url_for("incontrati") if request.form.get("ritorno") == "incontrati" else url_for("profilo_utente", utente_id=altro_id))
 
 
 @app.route("/utente/<int:altro_id>/segnala", methods=["POST"])
@@ -2240,6 +2240,32 @@ def amici():
     """, (uid,)).fetchall()
     conn.close()
     return render_template("amici.html", amici=lista, bloccati=bloccati)
+
+
+@app.route("/amici/incontrati")
+@login_richiesto
+def incontrati():
+    uid = session["utente_id"]
+    conn = get_db()
+    tavoli = esegui(conn, """
+        SELECT t.id, t.tema, t.data_ora
+        FROM tavoli t JOIN iscrizioni i ON i.tavolo_id = t.id AND i.utente_id = ?
+        WHERE NOT EXISTS (SELECT 1 FROM assenze a WHERE a.tavolo_id = t.id AND a.utente_id = ?)
+        ORDER BY t.data_ora DESC LIMIT 60
+    """, (uid, uid)).fetchall()
+    amici_ids = {r["amico_id"] for r in esegui(conn, "SELECT amico_id FROM amici WHERE utente_id = ?", (uid,)).fetchall()}
+    bloccati_ids = {r["bloccato_id"] for r in esegui(conn, "SELECT bloccato_id FROM bloccati WHERE utente_id = ?", (uid,)).fetchall()}
+    gruppi = []
+    for t in tavoli:
+        if not e_concluso(t["data_ora"]):
+            continue
+        altri = [dict(r) for r in altri_presenti(conn, t["id"], uid)]
+        if altri:
+            gruppi.append({"id": t["id"], "tema": t["tema"], "data": str(t["data_ora"])[:10], "altri": altri})
+        if len(gruppi) >= 15:
+            break
+    conn.close()
+    return render_template("incontrati.html", gruppi=gruppi, amici_ids=amici_ids, bloccati_ids=bloccati_ids)
 
 
 @app.route("/premium")
