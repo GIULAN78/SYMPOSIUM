@@ -19,6 +19,7 @@
         <div class="card-tavolo"><div class="corpo-card">
             <p>Manda questo link a un amico. Quando entra in Symposium e conferma l'email, <strong>{{ premio }} stateri a te e {{ premio_invitato }} a lui</strong>.</p>
             <input type="text" id="link-invito" value="{{ link }}" readonly onclick="this.select()">
+            <p class="nota">Oppure dai all'amico il tuo codice, da scrivere alla registrazione: <strong style="letter-spacing:2px">{{ codice }}</strong></p>
             <p>
                 <button type="button" class="btn-nuovo" id="copia-invito">📋 Copia il link</button>
                 <a class="btn-nuovo" target="_blank" rel="noopener" href="https://wa.me/?text={{ ('Ti invito su Symposium, l\'app per mangiare insieme a persone nuove: ' ~ link)|urlencode }}">💬 Invia su WhatsApp</a>

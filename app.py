@@ -3048,7 +3048,7 @@ def invita_amico():
         WHERE u.invitato_da = ? ORDER BY u.id DESC
     """, (uid,)).fetchall()
     conn.close()
-    return render_template("invita_amico.html", link=link, invitati=[dict(r) for r in righe],
+    return render_template("invita_amico.html", link=link, codice=_codice_invito(uid), invitati=[dict(r) for r in righe],
                            premio=PREMIO_INVITO, premio_invitato=PREMIO_INVITATO, limite=LIMITE_INVITI_MESE)
 
 
@@ -7286,12 +7286,42 @@ def chat_invia(tavolo_id):
     return redirect(url_for("chat_tavolo", tavolo_id=tavolo_id))
 
 
+_ALF_COD = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+
+def _codice_invito(uid):
+    import hashlib
+    n, s = int(uid), ""
+    for _ in range(4):
+        s = _ALF_COD[n % 32] + s
+        n //= 32
+    h = hashlib.sha256((str(app.secret_key) + ":inv:" + str(uid)).encode()).digest()
+    return s + "".join(_ALF_COD[b % 32] for b in h[:4])
+
+
+def _uid_da_codice(cod):
+    cod = (cod or "").upper().replace(" ", "").replace("-", "")
+    if len(cod) != 8 or any(c not in _ALF_COD for c in cod):
+        return None
+    n = 0
+    for c in cod[:4]:
+        n = n * 32 + _ALF_COD.index(c)
+    return n if n and _codice_invito(n) == cod else None
+
+
 @app.route("/registrati", methods=["GET", "POST"])
 def registrati():
     _inv = request.args.get("invito", "")
     if _inv.isdigit():
         session["invito_da"] = int(_inv)
     if request.method == "POST":
+        _cod = request.form.get("codice_invito", "").strip()
+        if _cod:
+            _cu = _uid_da_codice(_cod)
+            if not _cu:
+                flash("Il codice invito non è valido: controllalo oppure lascia il campo vuoto.")
+                return render_template("registrati.html")
+            session["invito_da"] = _cu
         nome = request.form["nome"].strip()
         email = request.form["email"].strip().lower()
         password = request.form["password"]
