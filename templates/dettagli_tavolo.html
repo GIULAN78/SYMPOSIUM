@@ -21,7 +21,7 @@
         {% endwith %}
         <h3 class="titolo-sezione">Dettagli facoltativi</h3>
         <p class="nota">Tutto quello che non hai indicato alla creazione: puoi compilarlo adesso o più avanti.</p>
-        <form class="form-tavolo" method="POST" action="{{ url_for('tavolo_dettagli', tavolo_id=t.id) }}">
+        <form class="form-tavolo" method="POST" enctype="multipart/form-data" action="{{ url_for('tavolo_dettagli', tavolo_id=t.id) }}">
             <label for="tema">Titolo del banchetto</label>
             <input type="text" id="tema" name="tema" maxlength="120" value="{{ t.tema or '' }}">
 
@@ -39,6 +39,11 @@
                 <select id="eta_max" name="eta_max">{% for x in range(18, 100) %}<option value="{{ x }}" {% if (t.eta_max or 65) == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select>
                 <span>anni</span>
             </div>
+
+            <label for="foto">Immagine di anteprima (al posto della foto del locale)</label>
+            {% if t.foto_url %}<img src="{{ t.foto_url }}" alt="" style="max-width:100%;max-height:160px;border-radius:10px">
+            <label class="filtro"><input type="checkbox" name="togli_foto" value="1"> Togli l'immagine</label>{% endif %}
+            <input type="file" id="foto" name="foto" accept="image/*">
 
             <label for="obiettivo">Obiettivo</label>
             <input type="text" id="obiettivo" name="obiettivo" value="{{ t.obiettivo or '' }}" placeholder="Es. Niente smartphone al banchetto">

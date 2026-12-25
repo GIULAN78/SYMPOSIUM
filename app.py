@@ -8150,6 +8150,13 @@ def tavolo_dettagli(tavolo_id):
               1 if request.form.get("su_richiesta") == "1" else 0,
               int(r) if r in ("10", "30", "50", "100") else None,
               1 if request.form.get("gusto_limite") == "1" else 0, tavolo_id))
+        _fo = request.files.get("foto")
+        if _fo and _fo.filename:
+            _uf = salva_foto(_fo, "tavoli")
+            if _uf:
+                esegui(conn, "UPDATE tavoli SET foto_url = ? WHERE id = ?", (_uf, tavolo_id))
+        elif request.form.get("togli_foto") == "1":
+            esegui(conn, "UPDATE tavoli SET foto_url = NULL WHERE id = ?", (tavolo_id,))
         conn.commit()
         conn.close()
         flash("Dettagli aggiornati ✓")
