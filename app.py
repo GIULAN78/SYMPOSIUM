@@ -628,6 +628,7 @@ def init_db():
     """)
 
     aggiungi_colonna(conn, "utenti", "notif_tavoli", "INTEGER DEFAULT 1")
+    aggiungi_colonna(conn, "utenti", "in_pausa", "INTEGER DEFAULT 0")
     aggiungi_colonna(conn, "tavoli", "avviso_pochi", "INTEGER DEFAULT 0")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS preferiti_utenti (
@@ -1693,7 +1694,14 @@ def home():
                            fasce=FASCE, fasce_sel=fasce_sel)
 
 
+_TIPI_FERMI_IN_PAUSA = {"nuovo_tavolo", "locale_seguito", "host_seguito", "amico_tavolo", "pochi_posti", "match", "ci_manchi"}
+
+
 def notifica(conn, utente_id, tipo, titolo, testo, link, da_utente=None):
+    if tipo in _TIPI_FERMI_IN_PAUSA:
+        _p = esegui(conn, "SELECT in_pausa FROM utenti WHERE id = ?", (utente_id,)).fetchone()
+        if _p and _p["in_pausa"]:
+            return
     esegui(conn, """
         INSERT INTO notifiche (utente_id, tipo, titolo, testo, link, da_utente, creato_il, letta)
         VALUES (?, ?, ?, ?, ?, ?, ?, 0)
@@ -2407,7 +2415,20 @@ def impostazioni():
     u = utente_per_id(conn, session["utente_id"])
     tema_scuro = tema_scuro_di(conn, session["utente_id"])
     conn.close()
-    return render_template("impostazioni.html", u=u, tema_scuro=tema_scuro)
+    return render_template("impostazioni.html", u=u, tema_scuro=tema_scuro, in_pausa=bool(u["in_pausa"]))
+
+
+@app.route("/impostazioni/pausa", methods=["POST"])
+@login_richiesto
+def pausa_profilo():
+    conn = get_db()
+    u = utente_per_id(conn, session["utente_id"])
+    nuovo = 0 if u["in_pausa"] else 1
+    esegui(conn, "UPDATE utenti SET in_pausa = ? WHERE id = ?", (nuovo, session["utente_id"]))
+    conn.commit()
+    conn.close()
+    flash("Profilo in pausa: non compari più in Match, classifiche e inviti e non ricevi avvisi sui nuovi banchetti." if nuovo else "Bentornato! Il profilo è di nuovo attivo.")
+    return redirect(url_for("impostazioni"))
 
 
 @app.route("/impostazioni/password", methods=["POST"])
@@ -4280,7 +4301,7 @@ def _candidati_invito(conn, tavolo, uid, scheda, genere, interesse, lingua, mass
     sql = """
         SELECT u.id, u.nome, u.interessi, u.data_nascita, u.citta, u.foto_url, u.genere, u.lingue
         FROM utenti u
-        WHERE u.id != ? AND COALESCE(u.sospeso, 0) = 0
+        WHERE u.id != ? AND COALESCE(u.sospeso, 0) = 0 AND COALESCE(u.in_pausa, 0) = 0
           AND u.id NOT IN (SELECT utente_id FROM iscrizioni WHERE tavolo_id = ?)
           AND u.id NOT IN (SELECT a_id FROM inviti WHERE tavolo_id = ?)
     """
@@ -5222,7 +5243,7 @@ def _match_schede(conn, uid, solo_citta):
     sql = """
         SELECT u.id, u.nome, u.interessi, u.data_nascita, u.citta, u.foto_url
         FROM utenti u
-        WHERE u.id != ? AND COALESCE(u.sospeso, 0) = 0 AND COALESCE(u.match_visibile, 1) = 1
+        WHERE u.id != ? AND COALESCE(u.sospeso, 0) = 0 AND COALESCE(u.in_pausa, 0) = 0 AND COALESCE(u.match_visibile, 1) = 1
           AND u.id NOT IN (SELECT salvato_id FROM preferiti_utenti WHERE utente_id = ?)
           AND u.id NOT IN (SELECT scartato_id FROM match_scartati WHERE utente_id = ?)
     """
@@ -5412,7 +5433,7 @@ def esegui_promemoria():
 
     righe = esegui(conn, """
         SELECT id, silenzio_da, silenzio_a FROM utenti
-        WHERE COALESCE(sospeso, 0) = 0 AND COALESCE(notif_ci_manchi, 1) = 1
+        WHERE COALESCE(sospeso, 0) = 0 AND COALESCE(in_pausa, 0) = 0 AND COALESCE(notif_ci_manchi, 1) = 1
           AND ultimo_accesso IS NOT NULL AND ultimo_accesso < ?
           AND (ultimo_ci_manchi IS NULL OR ultimo_ci_manchi < ?)
     """, ((ora - timedelta(days=10)).isoformat(), (ora - timedelta(days=30)).isoformat())).fetchall()
@@ -5429,7 +5450,7 @@ def esegui_promemoria():
         oggi = ora_n.strftime("%Y-%m-%d")
         righe = esegui(conn, """
             SELECT id, citta, silenzio_da, silenzio_a FROM utenti
-            WHERE COALESCE(sospeso, 0) = 0 AND COALESCE(notif_zona, 0) = 1
+            WHERE COALESCE(sospeso, 0) = 0 AND COALESCE(in_pausa, 0) = 0 AND COALESCE(notif_zona, 0) = 1
               AND citta IS NOT NULL AND LENGTH(TRIM(citta)) > 0 AND COALESCE(ultimo_riepilogo, '') != ?
         """, (oggi,)).fetchall()
         for r in righe:
@@ -6283,7 +6304,7 @@ def _classifica_dati(conn, giorni=None):
         conn, "SELECT utente_id, COUNT(*) AS n FROM assenze GROUP BY utente_id").fetchall()}
     utenti = {r["id"]: r for r in esegui(conn, """
         SELECT id, nome, foto_url, citta FROM utenti
-        WHERE COALESCE(sospeso, 0) = 0 AND COALESCE(classifica_visibile, 1) = 1
+        WHERE COALESCE(sospeso, 0) = 0 AND COALESCE(in_pausa, 0) = 0 AND COALESCE(classifica_visibile, 1) = 1
     """).fetchall()}
     voci = []
     for uid, st in stat.items():
