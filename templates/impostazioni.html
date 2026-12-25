@@ -65,6 +65,16 @@
             </div>
         </div>
 
+        <div class="card-tavolo">
+            <div class="corpo-card">
+                <h2>Metti in pausa il profilo</h2>
+                <p>{% if in_pausa %}Il tuo profilo è <strong>in pausa</strong>.{% else %}Ti serve una pausa? Non compari in Match, classifiche e inviti e non ricevi avvisi sui nuovi banchetti. I banchetti a cui partecipi restano com'erano.{% endif %}</p>
+                <form class="form-tavolo form-nobordo" method="POST" action="{{ url_for('pausa_profilo') }}">
+                    <button type="submit" class="btn-nuovo">{{ 'Riattiva il profilo' if in_pausa else 'Metti in pausa' }}</button>
+                </form>
+            </div>
+        </div>
+
         <div class="card-tavolo zona-pericolo">
             <div class="corpo-card">
                 <h2>Elimina account</h2>
