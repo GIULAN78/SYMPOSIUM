@@ -2527,6 +2527,18 @@ def sicurezza_minori():
     return pagina_info("minori")
 
 
+def _incassa_ingresso(conn, tavolo_id, uid):
+    d = esegui(conn, "SELECT data_ora FROM tavoli WHERE id = ?", (tavolo_id,)).fetchone()
+    costo = _costo_ingresso(uid, d["data_ora"] if d else None)
+    if costo > 0:
+        ok, _m = spendi_alx(conn, uid, costo, "ingresso")
+        if not ok:
+            return False, costo
+        esegui(conn, "INSERT INTO quote_ingresso (tavolo_id, utente_id, importo, creato_il) VALUES (?, ?, ?, ?)",
+               (tavolo_id, uid, costo, adesso_it().isoformat()))
+    return True, costo
+
+
 def promuovi_coda(conn, tavolo_id):
     t = esegui(conn, "SELECT tema, posti_totali, organizzatore_id, su_richiesta FROM tavoli WHERE id = ?",
                (tavolo_id,)).fetchone()
@@ -2548,11 +2560,16 @@ def promuovi_coda(conn, tavolo_id):
             notifica(conn, r["utente_id"], "coda", t["tema"],
                      "Si è liberato un posto: l'organizzatore deve approvare la tua richiesta", link)
             break
+        ok_c, costo_c = _incassa_ingresso(conn, tavolo_id, r["utente_id"])
+        esegui(conn, "DELETE FROM richieste WHERE id = ?", (r["id"],))
+        if not ok_c:
+            notifica(conn, r["utente_id"], "coda", t["tema"],
+                     "Si è liberato un posto, ma servivano %d stateri per entrare e non bastavano: il posto è passato al successivo" % costo_c, link)
+            continue
         esegui(conn, "INSERT INTO iscrizioni (tavolo_id, utente_id, iscritto_il) VALUES (?, ?, ?)",
                (tavolo_id, r["utente_id"], datetime.now().isoformat()))
-        esegui(conn, "DELETE FROM richieste WHERE id = ?", (r["id"],))
         notifica(conn, r["utente_id"], "coda", t["tema"],
-                 "Si è liberato un posto: ora partecipi al banchetto!", link)
+                 "Si è liberato un posto: ora partecipi al banchetto!" + (" (%d stateri di ingresso)" % costo_c if costo_c else ""), link)
 
 
 def dati_richieste(tavolo_id):
@@ -2612,10 +2629,19 @@ def gestisci_richiesta(tavolo_id, utente_target, azione):
             conn.close()
             flash("Il banchetto è al completo: non puoi accettare altre richieste.")
             return redirect(link)
+        ok_c, costo_c = _incassa_ingresso(conn, tavolo_id, utente_target)
+        if not ok_c:
+            notifica(conn, utente_target, "richiesta", t["tema"],
+                     "L'organizzatore vorrebbe accettarti, ma per entrare servono %d stateri e non bastano: ricarica il Portafoglio" % costo_c, link)
+            conn.commit()
+            conn.close()
+            flash("Questa persona non ha abbastanza stateri per entrare adesso: la richiesta resta in attesa e l'ho avvisata.")
+            return redirect(link)
         esegui(conn, "INSERT INTO iscrizioni (tavolo_id, utente_id, iscritto_il) VALUES (?, ?, ?)",
                (tavolo_id, utente_target, datetime.now().isoformat()))
         esegui(conn, "DELETE FROM richieste WHERE id = ?", (r["id"],))
-        notifica(conn, utente_target, "richiesta_ok", t["tema"], "La tua richiesta è stata accettata: ora partecipi!",
+        notifica(conn, utente_target, "richiesta_ok", t["tema"],
+                 "La tua richiesta è stata accettata: ora partecipi!" + (" (%d stateri di ingresso)" % costo_c if costo_c else ""),
                  link, session["utente_id"])
         if t["min_partecipanti"] and n + 1 == t["min_partecipanti"]:
             for x in esegui(conn, "SELECT utente_id FROM iscrizioni WHERE tavolo_id = ?", (tavolo_id,)).fetchall():
