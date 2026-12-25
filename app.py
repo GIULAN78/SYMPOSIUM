@@ -628,6 +628,7 @@ def init_db():
     """)
 
     aggiungi_colonna(conn, "utenti", "notif_tavoli", "INTEGER DEFAULT 1")
+    aggiungi_colonna(conn, "tavoli", "avviso_pochi", "INTEGER DEFAULT 0")
     esegui(conn, f"""
         CREATE TABLE IF NOT EXISTS preferiti_utenti (
             id {pk},
@@ -8473,6 +8474,7 @@ def iscriviti(tavolo_id):
                     notifica(conn, r["utente_id"], "confermato", info["tema"],
                              "Il banchetto è confermato: è stato raggiunto il numero minimo di partecipanti",
                              link_t)
+            _avviso_pochi_posti(conn, tavolo_id, link_t)
             conn.commit()
             if costo > 0:
                 flash("Hai preso posto: %d stateri di ingresso." % costo)
@@ -8480,6 +8482,28 @@ def iscriviti(tavolo_id):
             conn.rollback()
     conn.close()
     return redirect(request.referrer or url_for("home"))
+
+
+def _avviso_pochi_posti(conn, tavolo_id, link_t):
+    t = esegui(conn, "SELECT tema, posti_totali, locale_id, avviso_pochi FROM tavoli WHERE id = ?", (tavolo_id,)).fetchone()
+    if not t or t["avviso_pochi"] or int(t["posti_totali"] or 0) < 4:
+        return
+    n = int(esegui(conn, "SELECT COUNT(*) AS n FROM iscrizioni WHERE tavolo_id = ?", (tavolo_id,)).fetchone()["n"])
+    libero = int(t["posti_totali"]) - n - _riservati(conn, tavolo_id)
+    if libero < 1 or libero > 2:
+        return
+    righe = esegui(conn, """
+        SELECT u.id FROM utenti u
+        WHERE COALESCE(u.notif_tavoli, 1) = 1
+          AND u.id NOT IN (SELECT utente_id FROM iscrizioni WHERE tavolo_id = ?)
+          AND (u.id IN (SELECT utente_id FROM preferiti WHERE tavolo_id = ?)
+               OR u.id IN (SELECT utente_id FROM locali_seguiti WHERE locale_id = ?))
+        LIMIT 50
+    """, (tavolo_id, tavolo_id, t["locale_id"] or -1)).fetchall()
+    testo = "Resta 1 solo posto: prendilo prima che finisca" if libero == 1 else "Restano solo 2 posti: prendili prima che finiscano"
+    for r in righe:
+        notifica(conn, r["id"], "pochi_posti", t["tema"], testo, link_t)
+    esegui(conn, "UPDATE tavoli SET avviso_pochi = 1 WHERE id = ?", (tavolo_id,))
 
 
 def _ore_mancanti(data_ora):
