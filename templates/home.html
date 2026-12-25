@@ -111,9 +111,8 @@
             </div>
             <div class="gruppo-fasce">
                 <span class="titolo-fasce">Età</span>
-                {% for chiave, etichetta, a, b in FASCE_ETA_BANCHETTI %}
-                <label class="pill-fascia"><input type="checkbox" name="fascia_eta" value="{{ chiave }}" {% if chiave in request.args.getlist('fascia_eta') %}checked{% endif %}> {{ etichetta }}</label>
-                {% endfor %}
+                <label class="pill-fascia">Da <select name="eta_da"><option value="">-</option>{% for x in range(18, 100) %}<option value="{{ x }}" {% if request.args.get('eta_da') == x|string %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
+                <label class="pill-fascia">a <select name="eta_a"><option value="">-</option>{% for x in range(18, 100) %}<option value="{{ x }}" {% if request.args.get('eta_a') == x|string %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
             </div>
             {% if pos_attiva %}
             <div class="filtro" style="display:block;width:100%">

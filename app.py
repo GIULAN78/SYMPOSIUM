@@ -1580,22 +1580,14 @@ def home():
     _mood_sel = [m for m in request.args.getlist("mood") if m in MOOD_PER_CHIAVE]
     if _mood_sel:
         tavoli = [t for t in tavoli if t["mood"] in _mood_sel]
-    _fe_sel = [f for f in request.args.getlist("fascia_eta") if f in {x[0] for x in FASCE_ETA_BANCHETTI}]
-    if _fe_sel:
-        def _fascia_ok(t):
-            for ch, _n, a, b in FASCE_ETA_BANCHETTI:
-                if ch not in _fe_sel:
-                    continue
-                if ch == "tutte":
-                    if t["eta_min"] is None and t["eta_max"] is None:
-                        return True
-                    continue
-                lo = t["eta_min"] if t["eta_min"] is not None else 0
-                hi = t["eta_max"] if t["eta_max"] is not None else 120
-                if lo <= b and hi >= a:
-                    return True
-            return False
-        tavoli = [t for t in tavoli if _fascia_ok(t)]
+    _ed = request.args.get("eta_da", "").strip()
+    _ea = request.args.get("eta_a", "").strip()
+    if _ed.isdigit() or _ea.isdigit():
+        _da = int(_ed) if _ed.isdigit() else 0
+        _a = int(_ea) if _ea.isdigit() else 120
+        tavoli = [t for t in tavoli
+                  if (t["eta_min"] if t["eta_min"] is not None else 0) <= _a
+                  and (t["eta_max"] if t["eta_max"] is not None else 120) >= _da]
     if request.args.get("liberi") == "1":
         tavoli = [t for t in tavoli if t["iscritti"] < t["posti_totali"]]
     if request.args.get("seguiti") == "1" and session.get("utente_id"):
