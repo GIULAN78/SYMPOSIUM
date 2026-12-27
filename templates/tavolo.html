@@ -64,8 +64,8 @@
         {% endif %}
 
         <div class="card-tavolo card-con-foto">
-            {% if tavolo.foto_url %}
-            <img class="copertina" src="{{ tavolo.foto_url }}" alt="{{ tavolo.tema }}">
+            {% set foto_c = tavolo.foto_url or IMM_TIP.get(tipologia_di(tavolo.id)) %}{% if foto_c %}
+            <img class="copertina" src="{{ foto_c }}" alt="{{ tavolo.tema }}">
             {% endif %}
             <div class="corpo-card">
                 {% if utente_nome %}

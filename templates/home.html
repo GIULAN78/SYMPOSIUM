@@ -32,7 +32,7 @@
         {% if mb and not filtri_attivi %}
         {% set t = mb[0] %}
         <div class="riga-titolo"><h3 class="titolo-sezione">📅 I miei banchetti</h3><a class="link-tutti" href="{{ url_for('miei_tavoli') }}">Vedi tutti →</a></div>
-        <a class="hero-appuntamento" href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}"{% if t.foto_url %} style="background-image:url('{{ t.foto_url }}')"{% endif %}>
+        <a class="hero-appuntamento" href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}"{% set foto_c = t.foto_url or IMM_TIP.get(t.tipologia) %}{% if foto_c %} style="background-image:url('{{ foto_c }}')"{% endif %}>
             <span class="hero-vel"></span>
             <span class="hero-top">🥂 {{ 'LO ORGANIZZI TU' if t.organizzatore_id == utente_id else 'STAI PARTECIPANDO' }}</span>
             <span class="hero-chip">🗓️ {{ t.data_ora|data_it }}</span>
@@ -143,7 +143,7 @@
             {% for t in tavoli %}
             <div class="card-tavolo card-con-foto">
                 <a class="cover-box" href="{{ url_for('dettaglio_tavolo', tavolo_id=t.id) }}">
-                    {% if t.foto_url %}<img class="copertina" src="{{ t.foto_url }}" alt="{{ t.tema }}" loading="lazy">{% else %}<span class="cover-vuota">🍽️</span>{% endif %}
+                    {% set foto_c = t.foto_url or IMM_TIP.get(t.tipologia) %}{% if foto_c %}<img class="copertina" src="{{ foto_c }}" alt="{{ t.tema }}" loading="lazy">{% else %}<span class="cover-vuota">🍽️</span>{% endif %}
                     <span class="cover-vel"></span>
                     {% if t.tipologia and TIPOLOGIE_PER_SLUG.get(t.tipologia) %}<span class="cover-top">{{ TIPOLOGIE_PER_SLUG[t.tipologia].emoji }} {{ TIPOLOGIE_PER_SLUG[t.tipologia].nome }}</span>{% endif %}
                     <span class="cover-chip">🗓️ {{ t.data_ora|data_it }}</span>
