@@ -2007,3 +2007,11 @@ html[data-tema="scuro"] .card-tavolo,html[data-tema="scuro"] .stat-card,html[dat
     border: 1px solid #a87a14;
 }
 .lista-stat li, .lista-stat strong, .descrizione p, .riquadro-tipologia p, .riquadro-tipologia strong { color: #0d2a78; }
+
+/* hero etichetta */
+.hero-appuntamento>span.hero-top:not(.hero-vel) {
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
