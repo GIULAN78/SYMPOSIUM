@@ -1993,3 +1993,17 @@ small{font-size:.9em}
 /* Effetto pergamena */
 .card-tavolo,.stat-card,.riga-mio,.riga-invito,.banner-preset,.riquadro-tipologia,#popup-premium .pp-box{background-color:#ecdfb7;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='a'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .13 0 0 0 .32 0'/></filter><rect width='100%' height='100%' filter='url(%23a)'/></svg>"),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42 0 0 0 0 .30 0 0 0 0 .10 0 0 0 .20 0'/></filter><rect width='100%' height='100%' filter='url(%23b)'/></svg>");box-shadow:inset 0 0 22px rgba(110,70,15,.30),0 2px 6px rgba(0,0,0,.25)}
 html[data-tema="scuro"] .card-tavolo,html[data-tema="scuro"] .stat-card,html[data-tema="scuro"] .riga-mio,html[data-tema="scuro"] .riga-invito,html[data-tema="scuro"] .banner-preset,html[data-tema="scuro"] .riquadro-tipologia,html[data-tema="scuro"] #popup-premium .pp-box{background-image:none;box-shadow:none}
+
+/* schede oro */
+.card-tavolo:not(.con-banchetti), .stat-card, .riga-mio {
+    background: linear-gradient(135deg, #ffd04d 0%, #e0aa2a 100%);
+    border-color: #a87a14;
+    color: #0d2a78;
+}
+.card-tavolo:not(.con-banchetti) h2, .card-tavolo:not(.con-banchetti) p, .stat-card, .riga-mio { color: #0d2a78; }
+.lista-stat, .descrizione, .tag, .pill, .bolla, .valuta, .codice-grande, .riquadro-tipologia {
+    background: #ffe38a;
+    color: #0d2a78;
+    border: 1px solid #a87a14;
+}
+.lista-stat li, .lista-stat strong, .descrizione p, .riquadro-tipologia p, .riquadro-tipologia strong { color: #0d2a78; }
