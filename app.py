@@ -5990,6 +5990,13 @@ def banner_aggiornamento(risposta):
     return risposta
 
 
+@app.route("/favicon.ico")
+def favicon():
+    r = send_from_directory(app.static_folder, "icons/icon-192.png", mimetype="image/png")
+    r.headers["Cache-Control"] = "public, max-age=86400"
+    return r
+
+
 @app.after_request
 def banner_notifiche(risposta):
     try:
