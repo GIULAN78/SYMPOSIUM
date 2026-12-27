@@ -5579,7 +5579,7 @@ def miei_banchetti_home():
     try:
         conn = get_db()
         righe = esegui(conn, """
-            SELECT t.id, t.tema, t.data_ora, t.posti_totali, t.citta, t.organizzatore_id, t.foto_url,
+            SELECT t.id, t.tema, t.data_ora, t.posti_totali, t.citta, t.organizzatore_id, t.foto_url, t.tipologia,
                    l.nome AS locale_nome,
                    (SELECT COUNT(*) FROM iscrizioni x WHERE x.tavolo_id = t.id) AS iscritti
             FROM tavoli t
