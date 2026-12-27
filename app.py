@@ -3623,46 +3623,6 @@ def admin_annuncio():
     return redirect(url_for("admin"))
 
 
-@app.route("/admin/sso")
-def admin_sso():
-    import base64
-    import hashlib
-    import hmac
-    import json
-    import time
-    segreto = os.environ.get("ADMIN_SSO_SECRET", "")
-    token = request.args.get("token", "")
-    if not segreto or "." not in token or not admin_email():
-        abort(404)
-    corpo, firma = token.rsplit(".", 1)
-    atteso = hmac.new(segreto.encode(), corpo.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(atteso, firma):
-        abort(403)
-    try:
-        dati = json.loads(base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4)).decode())
-        scadenza = int(dati["exp"])
-    except Exception:
-        abort(400)
-    if scadenza < time.time() or scadenza > time.time() + 300:
-        abort(403)
-    conn = get_db()
-    u = esegui(conn, "SELECT id, nome FROM utenti WHERE LOWER(email) = ?", (admin_email(),)).fetchone()
-    if not u:
-        import secrets
-        nuovo_id = inserisci(
-            conn,
-            "INSERT INTO utenti (nome, email, password_hash, interessi, creato_il) VALUES (?, ?, ?, ?, ?)",
-            ("Amministratore Symposium", admin_email(), generate_password_hash(secrets.token_hex(32)),
-             "", datetime.now().isoformat())
-        )
-        conn.commit()
-        u = {"id": nuovo_id, "nome": "Amministratore Symposium"}
-    conn.close()
-    session["utente_id"] = u["id"]
-    session["utente_nome"] = u["nome"]
-    return redirect(url_for("admin"))
-
-
 def api_alexandria(metodo, percorso, corpo=None, con_chiave=False):
     import json
     import urllib.error
@@ -6728,7 +6688,6 @@ DESCRIZIONI_SERVIZI = {
     "GOOGLE_OAUTH_CLIENT_ID": "accesso con Google (ID client)",
     "GOOGLE_OAUTH_CLIENT_SECRET": "accesso con Google (segreto)",
     "ADMIN_EMAIL": "email dell'amministratore (richieste dei locali, accesso dal pannello)",
-    "ADMIN_SSO_SECRET": "accesso al pannello dal sito di Alexandria",
     "CONTATTO_EMAIL": "contatto mostrato nella Privacy",
     "PLAYSTORE_URL": "link all'app su Google Play",
     "ANDROID_PACKAGE": "identificativo dell'app Android",
