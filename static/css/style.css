@@ -2015,3 +2015,14 @@ html[data-tema="scuro"] .card-tavolo,html[data-tema="scuro"] .stat-card,html[dat
     left: 18px;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
+
+/* === Tema scuro: scritte oro metallizzato (stessa lamina del titolo), non giallo piatto === */
+html[data-tema="scuro"]{--lamina:linear-gradient(100deg,#fff1a8 0%,#ffd84f 28%,#c8971f 52%,#ffe27a 76%,#e3a92a 100%)}
+html[data-tema="scuro"] :is(h2,h3,h4,p,li,label,small,strong,b,td,th,dt,dd):not(#cookie-banner *):not(#pos-popup *):not(button *):not(a.btn-nuovo *){
+    background-image:var(--lamina) !important;
+    -webkit-background-clip:text !important;
+    background-clip:text !important;
+    -webkit-text-fill-color:transparent !important;
+    color:transparent !important;
+}
+html[data-tema="scuro"] li::marker{color:#ffd84d}
